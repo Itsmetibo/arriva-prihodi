@@ -1,11 +1,11 @@
 {
     "schemaVersion": 1,
     "feedVersion": "261216.1453580",
-    "builtAtUtc": "2026-12-16T19:30:57Z",
-    "lastCheckedAtUtc": "2026-12-16T19:30:57Z",
+    "builtAtUtc": "2026-12-16T19:35:50Z",
+    "lastCheckedAtUtc": "2026-12-16T19:35:50Z",
     "feedStart": "2025-12-29",
     "feedEnd": "2028-01-02",
-    "sha256": "ea2014af659a52e04b8744fe8c2e611f5308a9a52d4c00db080ee3b7687c5797",
+    "sha256": "14de373e1c33d967ec420080add0aabbdbb190ab8ff87fd9607dc6aa87a9a3a3",
     "sizeBytes": 1637818,
     "stats": {
         "routes": 519,
