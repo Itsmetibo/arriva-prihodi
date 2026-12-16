@@ -610,7 +610,281 @@ class RaptorEngine(private val graph: TimetableGraph) {
             }
         }
 
-        return paretoPruneAndSort(reconstructed)
+        val pruned = paretoPruneAndSort(reconstructed)
+        if (pruned.isEmpty()) return emptyList()
+
+        // Phase 5 S1: drop in-window journeys that are dominated by a later departure outside
+        // [windowStart, windowEnd] (e.g., an overnight transfer at 00:07 arriving 05:04 when a
+        // direct 04:26 departure also arrives 05:04). Any journey arriving <= windowEnd cannot
+        // be dominated by a departure > windowEnd, so this single bounded pass runs only when
+        // at least one journey arrives past windowEnd.
+        val maxLateArrival = pruned.maxOfOrNull { it.arrival } ?: return pruned
+        if (!maxLateArrival.isAfter(windowEnd)) return pruned
+
+        val postWindowBestTarget = earliestArrivalsAfterWindow(
+            originSeeds = originSeeds,
+            isTargetStop = isTargetStop,
+            baseEpochSec = baseEpochSec,
+            postWindowStart = windowEnd.plusSeconds(1),
+            maxArrival = maxLateArrival,
+            options = options,
+        )
+        return pruned.filter { journey ->
+            if (!journey.arrival.isAfter(windowEnd)) {
+                true
+            } else {
+                val rideCount = journey.transfers + 1
+                val journeyArrOffset = (journey.arrival.epochSecond - baseEpochSec).toInt()
+                postWindowBestTarget[rideCount] > journeyArrOffset
+            }
+        }
+    }
+
+    /**
+     * Single earliest-arrival RAPTOR pass starting at [postWindowStart] and strictly pruned
+     * at [maxArrival] (zero label allocations). Returns `bestTarget[k]` = earliest arrival offset
+     * (relative to [baseEpochSec]) reachable at the destination in `<= k` rides by any valid
+     * journey departing at or after [postWindowStart], or `maxArrOffset + 1` if none exists.
+     */
+    private fun earliestArrivalsAfterWindow(
+        originSeeds: List<OriginSeed>,
+        isTargetStop: BooleanArray,
+        baseEpochSec: Long,
+        postWindowStart: Instant,
+        maxArrival: Instant,
+        options: RoutingOptions,
+    ): IntArray {
+        val maxRounds = options.maxTransfers + 1
+        val maxArrOffset = (maxArrival.epochSecond - baseEpochSec).toInt()
+        val sentinel = maxArrOffset + 1
+        val bestTarget = IntArray(maxRounds + 1) { sentinel }
+
+        val postWindowStartOffset = (postWindowStart.epochSecond - baseEpochSec).toInt()
+        if (postWindowStartOffset > maxArrOffset) return bestTarget
+
+        val startServiceDate = LjubljanaTime.localDateOf(postWindowStart).minusDays(1)
+        val endServiceDate = LjubljanaTime.localDateOf(maxArrival)
+        val serviceDates = ArrayList<LocalDate>(4)
+        var cursorDate = startServiceDate
+        while (!cursorDate.isAfter(endServiceDate)) {
+            serviceDates.add(cursorDate)
+            cursorDate = cursorDate.plusDays(1)
+        }
+        val dayCount = serviceDates.size
+        val dayOffsets = IntArray(dayCount) { d ->
+            (LjubljanaTime.serviceDayStart(serviceDates[d]).epochSecond - baseEpochSec).toInt()
+        }
+        val activeServicesByDay = Array(dayCount) { d -> graph.activeServicesOn(serviceDates[d]) }
+
+        val minTransferSec = options.minTransferSeconds
+        val maxWalkMeters = options.maxWalkMeters
+        val stopCount = graph.stopCount
+        val patternCount = graph.patternCount
+
+        val bestRide = Array(maxRounds + 1) { IntArray(stopCount) { INF } }
+        val bestRideLastTrip = Array(maxRounds + 1) { IntArray(stopCount) { -1 } }
+        val bestRideLastDay = Array(maxRounds + 1) { IntArray(stopCount) { -1 } }
+        val bestAny = Array(maxRounds + 1) { IntArray(stopCount) { INF } }
+        val bestAnyLastTrip = Array(maxRounds + 1) { IntArray(stopCount) { -1 } }
+        val bestAnyLastDay = Array(maxRounds + 1) { IntArray(stopCount) { -1 } }
+
+        val markedStops = IntArray(stopCount)
+        val isStopMarked = BooleanArray(stopCount)
+        val rideImprovedStops = IntArray(stopCount)
+        val isRideImproved = BooleanArray(stopCount)
+        val nextMarkedStops = IntArray(stopCount)
+        val isNextMarked = BooleanArray(stopCount)
+        val patternEarliestMarkedSeq = IntArray(patternCount) { INF }
+        val markedPatterns = IntArray(patternCount)
+
+        var markedCount = 0
+        for (seed in originSeeds) {
+            val s = seed.stopIdx
+            val readyAtStop = postWindowStartOffset + seed.seconds
+            if (readyAtStop <= maxArrOffset) {
+                bestAny[0][s] = readyAtStop
+                if (!isStopMarked[s]) {
+                    isStopMarked[s] = true
+                    markedStops[markedCount++] = s
+                }
+            }
+        }
+
+        for (k in 1..maxRounds) {
+            if (markedCount == 0) break
+
+            var markedPatternCount = 0
+            for (mi in 0 until markedCount) {
+                val stopIdx = markedStops[mi]
+                isStopMarked[stopIdx] = false
+                val pStart = graph.stopPatternOffsets[stopIdx]
+                val pEnd = graph.stopPatternOffsets[stopIdx + 1]
+                for (pi in pStart until pEnd) {
+                    val patIdx = graph.stopPatterns[pi]
+                    val seq = graph.stopPatternSeqs[pi]
+                    if (patternEarliestMarkedSeq[patIdx] == INF) {
+                        markedPatterns[markedPatternCount++] = patIdx
+                        patternEarliestMarkedSeq[patIdx] = seq
+                    } else if (seq < patternEarliestMarkedSeq[patIdx]) {
+                        patternEarliestMarkedSeq[patIdx] = seq
+                    }
+                }
+            }
+
+            var targetPruningBound = bestTarget[k]
+            for (j in 1 until k) {
+                if (bestTarget[j] < targetPruningBound) targetPruningBound = bestTarget[j]
+            }
+
+            val prevArrTable = bestAny[k - 1]
+            val prevLastTripTable = bestAnyLastTrip[k - 1]
+            val prevLastDayTable = bestAnyLastDay[k - 1]
+            val boardTransferPenalty = if (k == 1) 0 else minTransferSec
+
+            var rideImprovedCount = 0
+            var nextMarkedCount = 0
+
+            for (mp in 0 until markedPatternCount) {
+                val patIdx = markedPatterns[mp]
+                val startSeq = patternEarliestMarkedSeq[patIdx]
+                patternEarliestMarkedSeq[patIdx] = INF
+
+                val patStopStart = graph.patternStopOffsets[patIdx]
+                val patStopEnd = graph.patternStopOffsets[patIdx + 1]
+                val patStopCount = patStopEnd - patStopStart
+                val tStart = graph.patternTripOffsets[patIdx]
+                val tEnd = graph.patternTripOffsets[patIdx + 1]
+                if (tStart == tEnd || startSeq >= patStopCount - 1) continue
+
+                for (d in 0 until dayCount) {
+                    val dOff = dayOffsets[d]
+                    if (graph.patternMaxArr[patIdx] + dOff < postWindowStartOffset) continue
+                    if (graph.patternMinDep[patIdx] + dOff >= targetPruningBound) continue
+
+                    val activeSvc = activeServicesByDay[d]
+                    var currentTrip = -1
+                    var currentBoardSeq = -1
+
+                    for (seq in startSeq until patStopCount) {
+                        val stopIdx = graph.patternStops[patStopStart + seq]
+
+                        if (currentTrip >= 0 && seq > currentBoardSeq) {
+                            val arrOffset = graph.arrSeconds[graph.tripTimeOffsets[currentTrip] + seq] + dOff
+                            if (arrOffset < targetPruningBound && arrOffset < bestRide[k][stopIdx]) {
+                                for (r in k..maxRounds) {
+                                    if (arrOffset < bestRide[r][stopIdx]) {
+                                        bestRide[r][stopIdx] = arrOffset
+                                        bestRideLastTrip[r][stopIdx] = currentTrip
+                                        bestRideLastDay[r][stopIdx] = d
+                                    }
+                                }
+                                if (!isRideImproved[stopIdx]) {
+                                    isRideImproved[stopIdx] = true
+                                    rideImprovedStops[rideImprovedCount++] = stopIdx
+                                }
+                                if (arrOffset < bestAny[k][stopIdx]) {
+                                    for (r in k..maxRounds) {
+                                        if (arrOffset < bestAny[r][stopIdx]) {
+                                            bestAny[r][stopIdx] = arrOffset
+                                            bestAnyLastTrip[r][stopIdx] = currentTrip
+                                            bestAnyLastDay[r][stopIdx] = d
+                                        }
+                                    }
+                                    if (!isNextMarked[stopIdx]) {
+                                        isNextMarked[stopIdx] = true
+                                        nextMarkedStops[nextMarkedCount++] = stopIdx
+                                    }
+                                }
+                                if (isTargetStop[stopIdx] && arrOffset < bestTarget[k]) {
+                                    for (r in k..maxRounds) {
+                                        if (arrOffset < bestTarget[r]) bestTarget[r] = arrOffset
+                                    }
+                                    if (arrOffset < targetPruningBound) {
+                                        targetPruningBound = arrOffset
+                                    }
+                                }
+                            }
+                        }
+
+                        if (seq < patStopCount - 1) {
+                            val prevArrival = prevArrTable[stopIdx]
+                            if (prevArrival < targetPruningBound) {
+                                val minDepRaw = prevArrival + boardTransferPenalty - dOff
+                                val searchUpper = if (currentTrip >= 0) currentTrip else tEnd
+                                val forbiddenTrip = if (k > 1) prevLastTripTable[stopIdx] else -1
+                                val forbiddenDay = if (k > 1) prevLastDayTable[stopIdx] else -1
+
+                                var candidate = binarySearchFirstDepGe(tStart, searchUpper, seq, minDepRaw)
+                                while (candidate < searchUpper) {
+                                    if (activeSvc[graph.tripServiceIdx[candidate]] &&
+                                        !(candidate == forbiddenTrip && d == forbiddenDay)
+                                    ) {
+                                        break
+                                    }
+                                    candidate++
+                                }
+                                if (candidate < searchUpper) {
+                                    currentTrip = candidate
+                                    currentBoardSeq = seq
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (ri in 0 until rideImprovedCount) {
+                val u = rideImprovedStops[ri]
+                isRideImproved[u] = false
+                if (isTargetStop[u]) continue
+
+                val rideArr = bestRide[k][u]
+                val rideLastTrip = bestRideLastTrip[k][u]
+                val rideLastDay = bestRideLastDay[k][u]
+
+                val fpStart = graph.footpathOffsets[u]
+                val fpEnd = graph.footpathOffsets[u + 1]
+                for (fi in fpStart until fpEnd) {
+                    val sameSt = graph.footpathSameStation[fi]
+                    val meters = graph.footpathMeters[fi]
+                    if (!sameSt && meters > maxWalkMeters) continue
+
+                    val v = graph.footpathToStop[fi]
+                    val walkArr = rideArr + graph.footpathSeconds[fi]
+                    if (walkArr < targetPruningBound && walkArr < bestAny[k][v]) {
+                        for (r in k..maxRounds) {
+                            if (walkArr < bestAny[r][v]) {
+                                bestAny[r][v] = walkArr
+                                bestAnyLastTrip[r][v] = rideLastTrip
+                                bestAnyLastDay[r][v] = rideLastDay
+                            }
+                        }
+                        if (!isNextMarked[v]) {
+                            isNextMarked[v] = true
+                            nextMarkedStops[nextMarkedCount++] = v
+                        }
+                        if (isTargetStop[v] && walkArr < bestTarget[k]) {
+                            for (r in k..maxRounds) {
+                                if (walkArr < bestTarget[r]) bestTarget[r] = walkArr
+                            }
+                            if (walkArr < targetPruningBound) {
+                                targetPruningBound = walkArr
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (ni in 0 until nextMarkedCount) {
+                val s = nextMarkedStops[ni]
+                isNextMarked[s] = false
+                markedStops[ni] = s
+                isStopMarked[s] = true
+            }
+            markedCount = nextMarkedCount
+        }
+
+        return bestTarget
     }
 
     private fun buildOriginSeeds(

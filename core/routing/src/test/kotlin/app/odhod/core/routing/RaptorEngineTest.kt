@@ -373,8 +373,8 @@ class RaptorEngineTest {
         //   - D-1 (2027-10-30) trip 24:30 -> 25:30 => 2027-10-31T00:30:00+02:00 -> 2027-10-31T01:30:00+02:00
         //   - D   (2027-10-31) trip 06:00 -> 07:00 => 2027-10-31T06:00:00+01:00 -> 2027-10-31T07:00:00+01:00
         val b = InMemoryTimetableBuilder()
-        b.station(1, "A"); b.station(2, "B")
-        b.stop("SA", 1); b.stop("SB", 2)
+        b.station(1, "A"); b.station(2, "B"); b.station(3, "C")
+        b.stop("SA", 1); b.stop("SB", 2); b.stop("SC", 3)
         b.route("R1", "DST")
         b.service("MAR27") { it == LocalDate.of(2027, 3, 27) }
         b.service("MAR28") { it == LocalDate.of(2027, 3, 28) }
@@ -384,10 +384,12 @@ class RaptorEngineTest {
         b.pattern(2, "R1", listOf("SA", "SB"))
         b.pattern(3, "R1", listOf("SA", "SB"))
         b.pattern(4, "R1", listOf("SA", "SB"))
+        b.pattern(5, "R1", listOf("SA", "SC"))
         b.trip("T_SPR_PREV", 1, "MAR27", "25:30:00", "26:30:00")
         b.trip("T_SPR_DAY", 2, "MAR28", "01:00:00", "08:00:00")
         b.trip("T_AUT_PREV", 3, "OCT30", "24:30:00", "25:30:00")
         b.trip("T_AUT_DAY", 4, "OCT31", "06:00:00", "07:00:00")
+        b.trip("T_SPR_DAY_UNSHADOWED", 5, "MAR28", "01:00:00", "08:00:00")
 
         val engine = RaptorEngine(b.build())
 
@@ -401,9 +403,16 @@ class RaptorEngineTest {
         assertEquals("2027-03-28T03:30:00+02:00", LjubljanaTime.formatIsoOffset(sprRide.arrival))
         assertEquals(3600L, sprRide.arrival.epochSecond - sprRide.departure.epochSecond)
 
-        // Verify T_SPR_DAY individually via narrow window [00:00, 00:30]
-        val sprDayOnly = engine.search(
+        // With narrow window [00:00, 00:30], T_SPR_DAY is still dominated by out-of-window T_SPR_PREV (S1),
+        // while T_SPR_DAY_UNSHADOWED (to station C) confirms the exact DST-spanning 00:00+01 -> 08:00+02 instants.
+        val sprShadowed = engine.search(
             OriginSpec.Station(1), 2, LocalDate.of(2027, 3, 28), LocalTime.of(0, 0),
+            RoutingOptions(windowMinutes = 30),
+        )
+        assertTrue(sprShadowed.isEmpty())
+
+        val sprDayOnly = engine.search(
+            OriginSpec.Station(1), 3, LocalDate.of(2027, 3, 28), LocalTime.of(0, 0),
             RoutingOptions(windowMinutes = 30),
         )
         assertEquals(1, sprDayOnly.size)
@@ -711,5 +720,72 @@ class RaptorEngineTest {
         // Prefix "kranj" ranks Kranj AP (2000 weekly departures) above Kranj Zlato polje P+R (300)
         val kranj = graph.searchStations("kranj")
         assertEquals(listOf("Kranj AP", "Kranj Zlato polje P+R"), kranj.map { it.name })
+    }
+
+    @Test
+    fun `outside-window later departure drops dominated overnight transfer while preserving non-dominated journeys`() {
+        // Phase 5 S1 regression test (mirrors Kranj Globus -> Ljubljana AP at 22:55):
+        //   - T_EVENING: A (23:11) -> C (23:49), direct (0 transfers) -> KEPT
+        //   - T_MIDNIGHT_FEEDER: A (00:07 on D+1) -> B (00:08)
+        //   - T_MORNING_DIRECT: B (04:25 on D+1) -> A (04:26) -> C (05:04), direct from A (0 transfers)
+        //   - Without outside-window dominance filtering, searching [22:55, 01:55] emits A 00:07 -> B 00:08
+        //     + 4h wait + B 04:25 -> C 05:04 (1 transfer), which is strictly dominated by A 04:26 -> C 05:04 (0 transfers).
+        //   - Expected:
+        //     1) Window [22:55, 01:55] returns ONLY T_EVENING (23:11 -> 23:49); the 00:07 -> 05:04 journey is dropped.
+        //     2) Window [04:00, 07:00] on D+1 returns ONLY the direct 04:26 -> 05:04 journey.
+        //     3) Transfer-count protection: a 0-transfer in-window trip arriving 05:04 is NOT dominated by a
+        //        post-window 1-transfer trip also arriving 05:04.
+        val b = InMemoryTimetableBuilder()
+        b.station(1, "A"); b.station(2, "B"); b.station(3, "C"); b.station(4, "D")
+        b.stop("SA", 1); b.stop("SB", 2); b.stop("SC", 3); b.stop("SD", 4)
+        b.route("R_EVE", "A6350"); b.route("R_FEED", "A6201"); b.route("R_MORN", "A6330")
+        b.route("R_DIRECT_SLOW", "SLOW"); b.route("R_POST_1", "P1"); b.route("R_POST_2", "P2")
+        b.service("ALL") { true }
+
+        b.pattern(1, "R_EVE", listOf("SA", "SC"))
+        b.pattern(2, "R_FEED", listOf("SA", "SB"))
+        b.pattern(3, "R_MORN", listOf("SB", "SA", "SC"))
+        // Separate target D for transfer-count protection check:
+        // Direct in-window A 01:00 -> D 05:04 (0 transfers) vs post-window A 03:00 -> B 03:30 -> D 05:04 (1 transfer)
+        b.pattern(4, "R_DIRECT_SLOW", listOf("SA", "SD"))
+        b.pattern(5, "R_POST_1", listOf("SA", "SB"))
+        b.pattern(6, "R_POST_2", listOf("SB", "SD"))
+
+        b.trip("T_EVENING", 1, "ALL", "23:11:00", "23:49:00")
+        b.trip("T_MIDNIGHT_FEEDER", 2, "ALL", "00:07:00", "00:08:00")
+        b.trip("T_MORNING_DIRECT", 3, "ALL", "04:25:00", "04:26:00", "05:04:00")
+        b.trip("T_DIRECT_SLOW", 4, "ALL", "01:00:00", "05:04:00")
+        b.trip("T_POST_LEG1", 5, "ALL", "03:00:00", "03:30:00")
+        b.trip("T_POST_LEG2", 6, "ALL", "03:40:00", "05:04:00")
+
+        val engine = RaptorEngine(b.build())
+
+        val lateNight = engine.search(
+            OriginSpec.Station(1), 3, LocalDate.of(2026, 12, 17), LocalTime.of(22, 55),
+            RoutingOptions(windowMinutes = 180),
+        )
+        assertParetoAndSorted(lateNight)
+        assertEquals(1, lateNight.size)
+        assertEquals("T_EVENING", (lateNight[0].legs.single() as JourneyLeg.Ride).tripId)
+
+        val morning = engine.search(
+            OriginSpec.Station(1), 3, LocalDate.of(2026, 12, 18), LocalTime.of(4, 0),
+            RoutingOptions(windowMinutes = 180),
+        )
+        assertParetoAndSorted(morning)
+        assertEquals(1, morning.size)
+        assertEquals(0, morning[0].transfers)
+        assertEquals("04:26", LjubljanaTime.formatTime24h(morning[0].departure))
+        assertEquals("05:04", LjubljanaTime.formatTime24h(morning[0].arrival))
+
+        // 0-transfer in-window trip A 01:00 -> D 05:04 must NOT be pruned by post-window 1-transfer A 03:00 -> B -> D 05:04
+        val keepDirect = engine.search(
+            OriginSpec.Station(1), 4, LocalDate.of(2026, 12, 17), LocalTime.of(22, 55),
+            RoutingOptions(windowMinutes = 180),
+        )
+        assertEquals(1, keepDirect.size)
+        assertEquals(0, keepDirect[0].transfers)
+        assertEquals("01:00", LjubljanaTime.formatTime24h(keepDirect[0].departure))
+        assertEquals("05:04", LjubljanaTime.formatTime24h(keepDirect[0].arrival))
     }
 }
