@@ -1,0 +1,85 @@
+package app.odhod.ui.theme
+
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import app.odhod.data.settings.ThemeMode
+
+// Warm transit slate-indigo + amber palette (explicitly distinct from Arriva turquoise).
+private val LightColors = lightColorScheme(
+    primary = Color(0xFF2C3E6B),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFDCE4FF),
+    onPrimaryContainer = Color(0xFF0E1D42),
+    secondary = Color(0xFF9C5700),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFFFDCBA),
+    onSecondaryContainer = Color(0xFF331A00),
+    tertiary = Color(0xFF5A4C72),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFF9F9FC),
+    onBackground = Color(0xFF1A1B20),
+    surface = Color(0xFFF9F9FC),
+    onSurface = Color(0xFF1A1B20),
+    surfaceVariant = Color(0xFFE3E5EE),
+    onSurfaceVariant = Color(0xFF444752),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+)
+
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFFB3C5FF),
+    onPrimary = Color(0xFF10244E),
+    primaryContainer = Color(0xFF273966),
+    onPrimaryContainer = Color(0xFFDCE4FF),
+    secondary = Color(0xFFFFB964),
+    onSecondary = Color(0xFF4F2A00),
+    secondaryContainer = Color(0xFF723F00),
+    onSecondaryContainer = Color(0xFFFFDCBA),
+    tertiary = Color(0xFFCBBCE8),
+    onTertiary = Color(0xFF33274A),
+    background = Color(0xFF121318),
+    onBackground = Color(0xFFE3E2E9),
+    surface = Color(0xFF121318),
+    onSurface = Color(0xFFE3E2E9),
+    surfaceVariant = Color(0xFF444752),
+    onSurfaceVariant = Color(0xFFC5C6D2),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+)
+
+@Composable
+fun OdhodTheme(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    content: @Composable () -> Unit,
+) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val context = LocalContext.current
+    val colorScheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        content = content,
+    )
+}
