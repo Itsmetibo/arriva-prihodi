@@ -6,7 +6,7 @@ Exact test pairs, commands, raw-feed verifications, on-device performance measur
 
 | Check | Route / Query | Date & Time (`Europe/Ljubljana`) | Observed Result | Raw Feed / DB Fact |
 |---|---|---|---|---|
-| **1. Direct offline (airplane mode)** | `Kranj AP → Ljubljana AP` | Thu `2026-12-17`, `04:00` (+3 h) | First 3 trips: `04:25 → 05:04` (`A6330`, 39 min), `04:55 → 05:32` (`A6325`, 37 min), `05:10 → 05:55` (`A6320`, 45 min); 14 Pareto journeys in 3 h window | 90 total direct trips across full day on `2026-12-17` |
+| **1. Direct offline (airplane mode)** | `Kranj AP → Ljubljana AP` | Thu `2026-12-17`, `04:00` (+3 h) | First 3 trips: `04:25 → 05:04` (`A6330`, 39 min), `04:55 → 05:32` (`A6325`, 37 min), `05:10 → 05:55` (`A6320`, 45 min); 12 Pareto journeys in 3 h window after Phase 6 S1 (2 slow `07:00` trips overtaken by post-window `07:10 → 07:47` express `A6345` are pruned) | 90 total direct trips across full day on `2026-12-17` |
 | **2. Real 1-transfer (0 direct patterns)** | `Kranj AP → Maribor AP` | Thu `2026-12-17`, `05:00` (+3 h) | `07:10 → 09:50` (`A6345` `07:10 → 07:47` to `Ljubljana AP`, 13 min transfer, `A2527` `08:00 → 09:50` to `Maribor AP`; 2 h 40 min, 1 transfer) | Zero direct patterns serve both `Kranj AP` and `Maribor AP` in `odhod.db`; all legs are Arriva |
 | **3. Late-evening / after-midnight** | `Ljubljana AP → Kamnik` | Thu `2026-12-17`, `23:00` (+3 h) | `23:00 → 23:54` (`A5120`, direct), `23:30 → 00:26 +1 d` (`A5210`, trip `485348`, 56 min, direct) | `stop_time` ends at `arr_s = 87960` (`24:26:00` on service day `2026-12-17`, `2026-12-18T00:26:00+01:00`) |
 | **4. Public holiday reduced service** | `Kranj AP → Ljubljana AP` | Fri `2026-12-25` (Christmas), `04:00` (+3 h) | First trip `05:00 → 05:37` (`A6325`), `05:40 → 06:17` (`A6325`), `06:40 → 07:46` (`A6196`/`A6210`, 1 transfer); weekday `04:25` (`A6330`) absent; only 3 journeys in 3 h window vs 14 on normal weekday | Raw feed active trips: `4,080` on normal Fri `2026-12-18` vs `623` on holiday Fri `2026-12-25` (and `625` on `2027-01-01`) |
@@ -59,10 +59,13 @@ Command: `.\gradlew.bat :app:connectedDebugAndroidTest`
   3. `favouritesAddAndRemovePersistsOnHome`
   4. `languageSwitchChangesUiToSlovenianAndBack` (`Slovenščina` → `Nastavitve`/`V bližini` → `English`)
 
-### `maxWalkMeters` Setting Verification on Real Data
-- Query: `Ljubljana AP → Kamnik` on `2026-12-17` from `23:00` (+180 m):
-  - `--max-walk 200`: **2 Pareto journeys** (`383 m` footpath to `Ljubljana Friškovec` filtered out).
-  - `--max-walk 400`: **3 Pareto journeys** (`383 m` footpath to `Ljubljana Friškovec` included).
+### `maxWalkMeters` Setting Verification on Real Data (Post-S1 Non-Dominated Pairs)
+- **Destination walk (`Kranj AP → Maribor ŽP`, Thu `2026-12-17`, `05:00` +180 m):**
+  - `--max-walk 200`: **2 Pareto journeys** (`07:10 → 10:29`, 3 transfers; `07:10 → 11:47`, 2 transfers) — `360 m` footpath `Maribor AP → Maribor ŽP` filtered out.
+  - `--max-walk 400`: **1 Pareto journey** (`07:10 → 09:55`, 1 transfer, `A6345` + `A2527` + `360 m / 5 min` walk `Maribor AP → Maribor ŽP`) — saves 34 min and 2 transfers.
+- **Origin walk (`Ljubljana Friškovec → Kranj AP`, Thu `2026-12-17`, `08:00` +180 m):**
+  - `--max-walk 200`: **7 Pareto journeys** (all 1-transfer via `Ljubljana AP`; `383 m` footpath filtered out).
+  - `--max-walk 400`: **12 Pareto journeys** (all 0-transfer via `383 m / 6 min` origin walk to `Ljubljana AP`).
 
 ### Check 5 — Location, Offline Nearby List, Online MapLibre Map & "My Location" (`hermes` API 33)
 - Injected `adb emu geo fix 14.3556 46.2389` (Kranj; longitude first) via pure platform `LocationManagerCompat` (zero Play Services).
@@ -95,3 +98,42 @@ Command: `.\gradlew.bat :app:connectedDebugAndroidTest`
   - EN Dark: `phase5-en-dark-home.png`, `phase5-en-dark-results.png`, `phase5-en-dark-detail.png`
   - SL Light: `phase5-sl-settings.png`, `phase5-sl-light-home.png`, `phase5-sl-light-results.png`, `phase5-sl-light-detail.png`
   - SL Dark + 200% font scale: `phase5-sl-dark-200-home.png`, `phase5-sl-dark-200-results.png`, `phase5-sl-dark-200-detail.png`
+
+## Phase 6 Verification (S1/S2/S3/N1–N5 & R8 Release APK)
+
+### Final Automated Test Counts & Benchmarks
+- **JVM unit tests (`.\gradlew.bat :core:model:test :pipeline:test :core:routing:test :app:testDebugUnitTest --rerun-tasks`): 52/52 PASSED** (0 failures, 0 errors, 0 skipped):
+  - `:core:model`: `CoreModelTest` (6)
+  - `:pipeline`: `PipelineTest` (5)
+  - `:core:routing`: `RaptorEngineTest` (18 — includes S1 outside-window dominance regression & `tripDepartureAtStop`), `RoutingCliTest` (1)
+  - `:app`: `AppUpdateCheckerTest` (2), `TimetableUpdateManagerTest` (6), `AndroidAlarmBackendTest` (4 — Robolectric S2 `setWindow` & N4 request codes), `ReminderSchedulerAndRevalidatorTest` (7 — includes N3 time-shift reschedule & N5 `isInexact` sync), `LocalizationAndTimeTest` (3 — SL 4-way plurals, `America/New_York` TZ invariance, EN/SL key parity)
+- **Routing JVM Benchmark (`.\gradlew.bat :core:routing:benchmarkTest --rerun-tasks`, post-S1):**
+  - Graph load: **`380.9 ms`** (budget `< 1,500 ms`)
+  - Direct `Kranj AP → Ljubljana AP` median (10 runs): **`22.73 ms`** (budget `< 300 ms`, `12` Pareto journeys)
+  - 3-transfer `Kranj AP → Maribor AP` median (10 runs): **`58.93 ms`** (budget `< 800 ms`, `1` Pareto journey: `A6345 07:10→07:47` + `A2527 08:00→09:50`)
+  - Autocomplete `'sentvid'`: **`16.95 ms`** (budget `< 50 ms`, `2` matches)
+  - Holiday check (`2026-12-18` vs `2026-12-25`): `83` vs `37` Pareto journeys
+- **S1 CLI Regression Check (`Kranj Globus → Ljubljana AP`, `2026-12-17 22:55` and `2026-12-16 22:55`):**
+  - Returns exactly **2 Pareto journeys** (`23:01 → 23:43` 1 transfer, `23:41 → 00:17` direct); the dominated overnight `00:07 → 05:04` journey is eliminated.
+- **Compose UI Instrumented Tests (`.\gradlew.bat :app:connectedDebugAndroidTest` on `hermes` API 33):** **4/4 PASSED** (`22.593 s`, 0 failures, 0 errors).
+- **Android Lint (`.\gradlew.bat :app:lintDebug`):** **0 errors**, **0 UnusedResources**, **0 PluralsCandidate**, **0 HardcodedText**, **0 MissingPermission**.
+
+### R8 Release APK Audit & Offline Verification on `hermes` (Airplane Mode)
+- **Artifact:** `app/build/outputs/apk/release/app-release-unsigned.apk` (`16,199,521` B / **`15.45 MB`** < 30 MB budget; 3 ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`; `locales: '--_--' 'sl'`; `allowBackup=false`; `usesCleartextTraffic=false`; R8 `mapping.txt` = `55,882,983` B; 0 forbidden dependencies; 0 debug manifest/config leakage).
+- **Bundled Seed inside Release APK:** Exact published `data-latest` `odhod.db.gz` (`feed 261216.1453580`, `1,637,818` B, SHA-256 `58876b07e5266f41eeb0e957205e2ddea9ea50e2bc234432d1dc252ccc979a38`).
+- **On-device verification method (Decision #21):** Release keystore creation is intentionally left to the user (`scripts/create-release-keystore.ps1`). To test the exact R8-minified release binary on `hermes`, a temporary scratch copy was debug-signed with `%USERPROFILE%\.android\debug.keystore`, verified with `apksigner verify --verbose --print-certs` (v2+v3 `Verifies`), installed fresh in airplane mode (`airplane_mode_on = 1`), and deleted immediately after verification.
+- **Release Cold-Start & Timetable Load Timings (Phase 4 S1, `hermes` API 33, airplane mode, measured via Android `ActivityTaskManager` `Displayed` & `Fully drawn` via `ReportDrawnWhen`, with `0` `OdhodPerf` log lines):**
+
+| Run | `am start -W` / `Displayed` | `Fully drawn` (Timetable Ready) | Delta After First Frame | `OdhodPerf` Logs |
+|---|---|---|---|---|
+| Fresh install (includes 1.6 MB → 5.0 MB seed gunzip + SQLite load) | `1,391 ms` | `1,553 ms` | `+162 ms` | `0` |
+| Cold start #1 (`am force-stop` + launch) | `984 ms` | `1,118 ms` | `+134 ms` | `0` |
+| Cold start #2 (`am force-stop` + launch) | `979 ms` | `1,094 ms` | `+115 ms` | `0` |
+| Cold start #3 (`am force-stop` + launch) | `919 ms` | `1,035 ms` | `+116 ms` | `0` |
+
+  - Cold-start median total process-launch-to-ready time: **`1,094 ms`** (`< 1,500 ms` budget); post-first-frame timetable load tail: **`115–134 ms`**.
+- **Phase 6 Release Screenshots (`docs/screenshots/`, all captured in airplane mode on R8 release APK):**
+  - `phase6-release-airplane-direct.png` — Direct offline `Kranj AP → Ljubljana AP` (`Thu, 17 Dec · From 04:00`: `04:25 → 05:04 A6330 Direct`).
+  - `phase6-release-airplane-1transfer.png` — Real 1-transfer offline `Kranj AP → Maribor AP` (`Thu, 17 Dec · From 05:00`: `07:10 → 09:50`, `A6345` + `A2527`, `1 transfer`).
+  - `phase6-release-s1-no-overnight.png` — S1 on-device check `Kranj Globus → Ljubljana AP` (`Thu, 17 Dec · From 22:55`: only `23:01 → 23:43` and `23:41 → 00:17 +1 d`; dominated `00:07 → 05:04` absent).
+  - Also verified N2 `"My location"` privacy rationale dialog appears in `StationPickerScreen` before the system location prompt.
