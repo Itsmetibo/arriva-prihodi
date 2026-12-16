@@ -1,5 +1,6 @@
 package app.odhod.ui
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
@@ -73,6 +74,8 @@ fun OdhodApp(
 
     val myLocationLabel = stringResource(R.string.search_my_location)
     var hasLocationPermission by remember { mutableStateOf(viewModel.hasLocationPermission()) }
+
+    ReportDrawnWhen { timetableState is TimetableLoadState.Ready }
 
     OdhodTheme(themeMode = settings.themeMode) {
         val navController = rememberNavController()
