@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.time.Duration
 import java.util.Properties
+import java.util.zip.ZipFile
 
 data class DownloadedGtfs(
     val zipPath: Path,
@@ -66,8 +67,10 @@ class GtfsDownloader(
                         }
                         response.isSuccessful -> {
                             val body = response.body
+                            val expectedLength = body.contentLength()
                             val tmpPath = cacheDir.resolve("dujpp-ijpp.zip.tmp")
                             val digest = MessageDigest.getInstance("SHA-256")
+                            var totalBytes = 0L
                             try {
                                 body.byteStream().use { input ->
                                     Files.newOutputStream(tmpPath).use { output ->
@@ -77,8 +80,27 @@ class GtfsDownloader(
                                             if (n <= 0) break
                                             digest.update(buf, 0, n)
                                             output.write(buf, 0, n)
+                                            totalBytes += n
                                         }
                                     }
+                                }
+                                if (expectedLength >= 0L && totalBytes != expectedLength) {
+                                    throw IOException(
+                                        "Truncated download from $url: expected $expectedLength bytes, got $totalBytes"
+                                    )
+                                }
+                                // Verify the zip central directory before accepting (retries if server truncated or served HTML/partial zip)
+                                try {
+                                    ZipFile(tmpPath.toFile()).use { zf ->
+                                        if (zf.size() == 0) {
+                                            throw IOException("Downloaded zip from $url contains 0 entries")
+                                        }
+                                    }
+                                } catch (ze: IOException) {
+                                    throw IOException(
+                                        "Downloaded payload from $url ($totalBytes bytes) is not a valid zip: ${ze.message}",
+                                        ze,
+                                    )
                                 }
                                 Files.move(tmpPath, zipPath, StandardCopyOption.REPLACE_EXISTING)
                             } catch (e: Throwable) {

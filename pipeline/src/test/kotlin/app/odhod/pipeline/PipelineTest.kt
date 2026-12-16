@@ -319,9 +319,18 @@ class PipelineTest {
     }
 
     @Test
-    fun `downloader honors ETag 304 and retries transient 503 with backoff`(@TempDir tempDir: Path) {
+    fun `downloader honors ETag 304 and retries transient 503 and truncated zip with backoff`(@TempDir tempDir: Path) {
         val attempts = AtomicInteger(0)
-        val payload = "PK\u0003\u0004dummy-zip-bytes".toByteArray(StandardCharsets.UTF_8)
+        // Build a real minimal valid zip in memory
+        val validZipBytes = java.io.ByteArrayOutputStream().use { baos ->
+            ZipOutputStream(baos).use { zos ->
+                zos.putNextEntry(ZipEntry("agency.txt"))
+                zos.write("agency_id,agency_name\n1123,Arriva d.o.o.\n".toByteArray(StandardCharsets.UTF_8))
+                zos.closeEntry()
+            }
+            baos.toByteArray()
+        }
+        val corruptBytes = "<html>temporary server error</html>".toByteArray(StandardCharsets.UTF_8)
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/gtfs.zip") { exchange ->
             val callNum = attempts.incrementAndGet()
@@ -330,14 +339,18 @@ class PipelineTest {
                 callNum == 1 -> {
                     exchange.sendResponseHeaders(503, -1)
                 }
+                callNum == 2 -> {
+                    exchange.sendResponseHeaders(200, corruptBytes.size.toLong())
+                    exchange.responseBody.use { it.write(corruptBytes) }
+                }
                 ifNoneMatch == "\"etag-v1\"" -> {
                     exchange.sendResponseHeaders(304, -1)
                 }
                 else -> {
                     exchange.responseHeaders.add("ETag", "\"etag-v1\"")
                     exchange.responseHeaders.add("Last-Modified", "Wed, 16 Dec 2026 14:00:00 GMT")
-                    exchange.sendResponseHeaders(200, payload.size.toLong())
-                    exchange.responseBody.use { it.write(payload) }
+                    exchange.sendResponseHeaders(200, validZipBytes.size.toLong())
+                    exchange.responseBody.use { it.write(validZipBytes) }
                 }
             }
             exchange.close()
@@ -354,13 +367,13 @@ class PipelineTest {
             val cacheDir = tempDir.resolve("cache")
             val first = downloader.download(url, cacheDir)
             assertFalse(first.fromCache304)
-            assertEquals(listOf(50L), slept)
-            assertEquals(2, attempts.get())
+            assertEquals(listOf(50L, 150L), slept)
+            assertEquals(3, attempts.get())
 
             val second = downloader.download(url, cacheDir)
             assertTrue(second.fromCache304)
             assertEquals(first.sha256, second.sha256)
-            assertEquals(3, attempts.get())
+            assertEquals(4, attempts.get())
         } finally {
             server.stop(0)
         }
