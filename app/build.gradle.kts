@@ -112,12 +112,13 @@ kotlin {
     }
 }
 
-// Copy freshly compiled timetable seed into app/src/main/assets before bundling assets.
-// Fails loudly with an actionable message if neither pipeline output nor bundled seed exists (Phase 0 N2).
+// Copy timetable seed into app/src/main/assets before bundling assets.
+// Prefers the verified published data-latest seed (data-cache/published-seed/) over local
+// pipeline/build/out/ so release builds bundle the exact published data-latest binary.
+// Fails loudly with an actionable message if neither source nor bundled seed exists.
 val copyBundledSeed = tasks.register("copyBundledSeed") {
+    val publishedOut = rootProject.file("data-cache/published-seed")
     val pipelineOut = rootProject.file("pipeline/build/out")
-    val srcDbGz = File(pipelineOut, "odhod.db.gz")
-    val srcManifest = File(pipelineOut, "manifest.json")
     val assetsDir = layout.projectDirectory.dir("src/main/assets").asFile
     val dstSeed = File(assetsDir, "odhod_seed.bin")
     val dstManifest = File(assetsDir, "odhod_seed_manifest.json")
@@ -125,14 +126,50 @@ val copyBundledSeed = tasks.register("copyBundledSeed") {
     doLast {
         assetsDir.mkdirs()
         File(assetsDir, "odhod.db.gz").delete()
-        if (srcDbGz.isFile && srcManifest.isFile) {
+
+        val pubDbGz = File(publishedOut, "odhod.db.gz")
+        val pubManifest = File(publishedOut, "manifest.json")
+        val pipeDbGz = File(pipelineOut, "odhod.db.gz")
+        val pipeManifest = File(pipelineOut, "manifest.json")
+
+        val (srcDbGz, srcManifest, sourceLabel) = when {
+            pubDbGz.isFile && pubManifest.isFile -> Triple(pubDbGz, pubManifest, "published data-latest")
+            pipeDbGz.isFile && pipeManifest.isFile -> Triple(pipeDbGz, pipeManifest, "local pipeline output")
+            else -> Triple(null, null, "")
+        }
+
+        if (srcDbGz != null && srcManifest != null) {
+            // Verify SHA-256 against manifest.json before bundling
+            val manifestText = srcManifest.readText()
+            val expectedSha = Regex("\"sha256\"\\s*:\\s*\"([0-9a-fA-F]{64})\"")
+                .find(manifestText)?.groupValues?.get(1)?.lowercase()
+            if (expectedSha != null) {
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                srcDbGz.inputStream().use { input ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        digest.update(buf, 0, n)
+                    }
+                }
+                val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+                if (actualSha != expectedSha) {
+                    throw GradleException(
+                        "Bundled seed SHA-256 mismatch for ${srcDbGz.path}: expected $expectedSha, got $actualSha"
+                    )
+                }
+            }
             srcDbGz.copyTo(dstSeed, overwrite = true)
             srcManifest.copyTo(dstManifest, overwrite = true)
-            logger.lifecycle("Bundled timetable seed updated from ${srcDbGz.path} -> ${dstSeed.name} (${dstSeed.length()} bytes)")
+            logger.lifecycle(
+                "Bundled timetable seed updated from $sourceLabel (${srcDbGz.path}) -> ${dstSeed.name} (${dstSeed.length()} bytes)"
+            )
         } else if (!dstSeed.isFile || !dstManifest.isFile) {
             throw GradleException(
                 "Bundled timetable seed is missing (${dstSeed.path}). " +
-                    "Run `.\\gradlew.bat :pipeline:run --args=\"--output-dir pipeline/build/out --cache-dir data-cache\"` first."
+                    "Run `.\\scripts\\fetch-published-seed.ps1` (recommended for release) or " +
+                    "`.\\gradlew.bat :pipeline:run --args=\"--output-dir pipeline/build/out --cache-dir data-cache\"` first."
             )
         }
     }
@@ -140,6 +177,24 @@ val copyBundledSeed = tasks.register("copyBundledSeed") {
 
 tasks.named("preBuild") {
     dependsOn(copyBundledSeed)
+}
+
+// Copies the signed release APK to Odhod-v<versionName>.apk once keystore.properties exists.
+tasks.register("packageReleaseApk") {
+    dependsOn("assembleRelease")
+    doLast {
+        val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
+        val signedApk = File(releaseDir, "app-release.apk")
+        val targetApk = File(releaseDir, "Odhod-v${android.defaultConfig.versionName}.apk")
+        if (!signedApk.isFile) {
+            throw GradleException(
+                "Signed release APK not found at ${signedApk.path}. " +
+                    "Run .\\scripts\\create-release-keystore.ps1 first to create keystore.properties."
+            )
+        }
+        signedApk.copyTo(targetApk, overwrite = true)
+        logger.lifecycle("Packaged signed release APK -> ${targetApk.path} (${targetApk.length()} bytes)")
+    }
 }
 
 dependencies {
