@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,12 +23,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -38,12 +41,15 @@ import androidx.core.os.LocaleListCompat
 import app.odhod.BuildConfig
 import app.odhod.R
 import app.odhod.config.ExternalLinks
+import app.odhod.core.model.LjubljanaTime
 import app.odhod.data.settings.AppSettings
 import app.odhod.data.settings.ThemeMode
 import app.odhod.data.timetable.TimetableLoadState
 import app.odhod.data.timetable.TimetableUpdateResult
+import app.odhod.data.user.DepartureReminderEntity
 import app.odhod.ui.ManualUpdateUiState
 import app.odhod.util.OdhodDateTimeFormatter
+import java.time.Instant
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -52,11 +58,13 @@ fun SettingsScreen(
     settings: AppSettings,
     timetableState: TimetableLoadState,
     manualUpdateState: ManualUpdateUiState,
+    reminders: List<DepartureReminderEntity>,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetMaxTransfers: (Int) -> Unit,
     onSetMinTransferMinutes: (Int) -> Unit,
     onSetMaxWalkMeters: (Int) -> Unit,
     onCheckUpdatesNow: () -> Unit,
+    onCancelReminder: (Long) -> Unit,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -242,10 +250,10 @@ fun SettingsScreen(
                                 is TimetableUpdateResult.UpToDate -> stringResource(R.string.settings_update_up_to_date)
                                 is TimetableUpdateResult.Updated -> stringResource(R.string.settings_update_success, r.feedVersion)
                                 is TimetableUpdateResult.SchemaTooNew -> stringResource(R.string.settings_update_schema_new)
+                                is TimetableUpdateResult.NetworkError -> stringResource(R.string.settings_update_offline)
                                 is TimetableUpdateResult.ChecksumMismatch,
                                 is TimetableUpdateResult.ValidationFailed,
                                 is TimetableUpdateResult.RestoredFromBackup,
-                                is TimetableUpdateResult.NetworkError,
                                 -> stringResource(R.string.settings_update_retry_later)
                             }
                             Text(
@@ -253,6 +261,85 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
+                        }
+                    }
+                }
+            }
+
+            // Active Departure Reminders
+            item {
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_section_reminders),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (reminders.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.settings_reminders_none),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            reminders.forEachIndexed { idx, reminder ->
+                                if (idx > 0) HorizontalDivider()
+                                val depInstant = Instant.ofEpochSecond(reminder.departureEpochSec)
+                                val depTime = OdhodDateTimeFormatter.formatTime24h(depInstant)
+                                val depDate = OdhodDateTimeFormatter.formatShortDate(
+                                    LjubljanaTime.localDateOf(depInstant),
+                                    locale,
+                                )
+                                val alertTime = OdhodDateTimeFormatter.formatTime24h(
+                                    Instant.ofEpochMilli(reminder.triggerEpochMs),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.settings_reminder_row_title,
+                                                reminder.routeShortName,
+                                                reminder.fromStationName,
+                                                reminder.toStationName,
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.settings_reminder_row_subtitle,
+                                                "$depDate $depTime",
+                                                alertTime,
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        if (reminder.isInexact) {
+                                            Text(
+                                                text = stringResource(R.string.settings_reminders_inexact_note),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                            )
+                                        }
+                                    }
+                                    TextButton(
+                                        onClick = { onCancelReminder(reminder.id) },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) {
+                                        Text(text = stringResource(R.string.settings_reminders_cancel))
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -2,8 +2,10 @@ package app.odhod.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -41,13 +44,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -270,9 +279,16 @@ fun SearchScreen(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                val fromValue = when {
+                                    searchState.useMyLocationAsOrigin && searchState.isLocatingOrigin ->
+                                        stringResource(R.string.search_locating_my_location)
+                                    searchState.useMyLocationAsOrigin ->
+                                        stringResource(R.string.search_my_location)
+                                    else -> searchState.fromStation?.name
+                                }
                                 StationFieldButton(
                                     label = stringResource(R.string.search_from_label),
-                                    value = searchState.fromStation?.name,
+                                    value = fromValue,
                                     placeholder = stringResource(R.string.search_from_placeholder),
                                     onClick = { onPickStation(PickerTarget.FROM) },
                                 )
@@ -286,6 +302,7 @@ fun SearchScreen(
                             }
                             IconButton(
                                 onClick = onSwapStations,
+                                enabled = !searchState.useMyLocationAsOrigin,
                                 modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
@@ -298,6 +315,13 @@ fun SearchScreen(
                         if (searchState.sameStationError) {
                             Text(
                                 text = stringResource(R.string.search_same_station_error),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (searchState.originLocationError) {
+                            Text(
+                                text = stringResource(R.string.search_location_unavailable),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -361,12 +385,15 @@ fun SearchScreen(
                         }
 
                         val ready = timetableState is TimetableLoadState.Ready
+                        val hasOrigin = searchState.fromStation != null ||
+                            (searchState.useMyLocationAsOrigin && searchState.myLocationCoords != null)
                         Button(
                             onClick = onSearch,
-                            enabled = ready && searchState.fromStation != null && searchState.toStation != null,
+                            enabled = ready && hasOrigin && searchState.toStation != null,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 52.dp),
+                                .heightIn(min = 52.dp)
+                                .testTag("search_submit_button"),
                         ) {
                             Icon(imageVector = Icons.Default.Search, contentDescription = null)
                             Spacer(modifier = Modifier.size(8.dp))
@@ -390,56 +417,58 @@ fun SearchScreen(
                     )
                 }
                 items(favourites, key = { "fav_${it.entity.id}" }) { fav ->
-                    OutlinedCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenRoute(fav.entity.fromStationName, fav.entity.toStationName) },
-                    ) {
-                        Row(
+                    SwipeToDeleteContainer(onDelete = { onDeleteFavourite(fav.entity.id) }) {
+                        OutlinedCard(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .clickable { onOpenRoute(fav.entity.fromStationName, fav.entity.toStationName) },
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.padding(end = 10.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.results_route_header,
-                                        fav.entity.fromStationName,
-                                        fav.entity.toStationName,
-                                    ),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                                val subtitle = if (fav.nextDepartureTime != null && fav.nextRouteShortName != null) {
-                                    stringResource(
-                                        R.string.favourite_next_departure,
-                                        fav.nextDepartureTime,
-                                        fav.nextRouteShortName,
-                                    )
-                                } else {
-                                    stringResource(R.string.favourite_no_departure_soon)
-                                }
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(
-                                onClick = { onDeleteFavourite(fav.entity.id) },
-                                modifier = Modifier.size(48.dp),
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.cd_delete_item),
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.padding(end = 10.dp),
                                 )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.results_route_header,
+                                            fav.entity.fromStationName,
+                                            fav.entity.toStationName,
+                                        ),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    val subtitle = if (fav.nextDepartureTime != null && fav.nextRouteShortName != null) {
+                                        stringResource(
+                                            R.string.favourite_next_departure,
+                                            fav.nextDepartureTime,
+                                            fav.nextRouteShortName,
+                                        )
+                                    } else {
+                                        stringResource(R.string.favourite_no_departure_soon)
+                                    }
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDeleteFavourite(fav.entity.id) },
+                                    modifier = Modifier.size(48.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.cd_delete_item),
+                                    )
+                                }
                             }
                         }
                     }
@@ -457,37 +486,41 @@ fun SearchScreen(
                     )
                 }
                 items(recents, key = { "rec_${it.id}" }) { rec ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable { onOpenRoute(rec.fromStationName, rec.toStationName) }
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 10.dp),
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.results_route_header,
-                                rec.fromStationName,
-                                rec.toStationName,
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = { onDeleteRecent(rec.id) },
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.cd_delete_item),
-                            )
+                    SwipeToDeleteContainer(onDelete = { onDeleteRecent(rec.id) }) {
+                        Surface(color = MaterialTheme.colorScheme.surface) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable { onOpenRoute(rec.fromStationName, rec.toStationName) }
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.History,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(end = 10.dp),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.results_route_header,
+                                        rec.fromStationName,
+                                        rec.toStationName,
+                                    ),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(
+                                    onClick = { onDeleteRecent(rec.id) },
+                                    modifier = Modifier.size(48.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.cd_delete_item),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -545,6 +578,43 @@ fun SearchScreen(
             text = { TimePicker(state = tpState) },
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDeleteContainer(
+    onDelete: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val state = rememberSwipeToDismissBoxState()
+    LaunchedEffect(state.currentValue) {
+        if (state.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            onDelete()
+        }
+    }
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
+        backgroundContent = {
+            if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_item),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        },
+        content = { content() },
+    )
 }
 
 @Composable

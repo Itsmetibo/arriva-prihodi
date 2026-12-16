@@ -1,7 +1,13 @@
 package app.odhod.ui.screens
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,9 +28,13 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,8 +63,11 @@ import app.odhod.R
 import app.odhod.core.model.Journey
 import app.odhod.core.model.JourneyLeg
 import app.odhod.core.model.LjubljanaTime
+import app.odhod.reminders.ReminderNotificationHelper
+import app.odhod.reminders.ScheduleReminderResult
 import app.odhod.util.OdhodDateTimeFormatter
 import java.time.Duration
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -62,15 +75,34 @@ fun TripDetailScreen(
     journey: Journey,
     fromLabel: String,
     toLabel: String,
+    canSaveRoute: Boolean,
     isFavouriteRoute: Boolean,
+    reminderFeedback: ScheduleReminderResult?,
     onBack: () -> Unit,
     onToggleFavourite: () -> Unit,
+    onScheduleReminder: (leadMinutes: Int, allowInexactFallback: Boolean) -> Unit,
+    onClearReminderFeedback: () -> Unit,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val shareChooserTitle = stringResource(R.string.share_chooser_title)
     val depDate = LjubljanaTime.localDateOf(journey.departure)
     val dateStr = OdhodDateTimeFormatter.formatShortDate(depDate, locale)
+
+    var showLeadPicker by remember { mutableStateOf(false) }
+    var pendingLeadMinutes by remember { mutableStateOf<Int?>(null) }
+    var notificationDeniedNotice by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            notificationDeniedNotice = false
+            showLeadPicker = true
+        } else {
+            notificationDeniedNotice = true
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -99,12 +131,31 @@ fun TripDetailScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Action bar: Share & Save route (Remind me added in Phase 5)
+            // Action bar: Remind me, Share, Save route
             item {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    OutlinedButton(
+                        onClick = {
+                            onClearReminderFeedback()
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !ReminderNotificationHelper.hasNotificationPermission(context)
+                            ) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                notificationDeniedNotice = false
+                                showLeadPicker = true
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(imageVector = Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(text = stringResource(R.string.action_remind_me))
+                    }
+
                     OutlinedButton(
                         onClick = {
                             val shareText = buildShareText(context, journey, fromLabel, toLabel, dateStr)
@@ -123,23 +174,81 @@ fun TripDetailScreen(
                         Text(text = stringResource(R.string.action_share))
                     }
 
-                    OutlinedButton(
-                        onClick = onToggleFavourite,
-                        modifier = Modifier.heightIn(min = 48.dp),
+                    if (canSaveRoute) {
+                        OutlinedButton(
+                            onClick = onToggleFavourite,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isFavouriteRoute) Icons.Default.Star else Icons.Outlined.StarBorder,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(
+                                text = stringResource(
+                                    if (isFavouriteRoute) R.string.action_route_saved else R.string.action_save_route,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Reminder feedback banner (scheduled exact/inexact, in past, or notification permission denied)
+            if (notificationDeniedNotice) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                     ) {
-                        Icon(
-                            imageVector = if (isFavouriteRoute) Icons.Default.Star else Icons.Outlined.StarBorder,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
                         Text(
-                            text = stringResource(
-                                if (isFavouriteRoute) R.string.action_route_saved else R.string.action_save_route,
-                            ),
+                            text = stringResource(R.string.reminder_notifications_denied),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp),
                         )
                     }
                 }
+            }
+            when (val fb = reminderFeedback) {
+                is ScheduleReminderResult.Scheduled -> {
+                    item {
+                        val alertTime = LjubljanaTime.formatTime24h(Instant.ofEpochMilli(fb.entity.triggerEpochMs))
+                        val msg = if (fb.entity.isInexact) {
+                            stringResource(R.string.reminder_scheduled_inexact, alertTime)
+                        } else {
+                            stringResource(R.string.reminder_scheduled_exact, alertTime)
+                        }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        ) {
+                            Text(
+                                text = msg,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
+                }
+                is ScheduleReminderResult.InPast -> {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.reminder_past_error),
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
+                }
+                else -> Unit
             }
 
             itemsIndexed(journey.legs) { index, leg ->
@@ -163,6 +272,77 @@ fun TripDetailScreen(
                 }
             }
         }
+    }
+
+    if (showLeadPicker) {
+        AlertDialog(
+            onDismissRequest = { showLeadPicker = false },
+            title = { Text(text = stringResource(R.string.reminder_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(5, 10, 15, 30).forEach { minutes ->
+                        OutlinedButton(
+                            onClick = {
+                                showLeadPicker = false
+                                pendingLeadMinutes = minutes
+                                onScheduleReminder(minutes, false)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                text = pluralStringResource(
+                                    R.plurals.reminder_minutes_before,
+                                    minutes,
+                                    minutes,
+                                ),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showLeadPicker = false }) {
+                    Text(text = stringResource(R.string.dialog_cancel))
+                }
+            },
+        )
+    }
+
+    if (reminderFeedback is ScheduleReminderResult.ExactAlarmPermissionNeeded) {
+        val chosenMinutes = pendingLeadMinutes ?: 10
+        AlertDialog(
+            onDismissRequest = onClearReminderFeedback,
+            title = { Text(text = stringResource(R.string.reminder_exact_denied_title)) },
+            text = { Text(text = stringResource(R.string.reminder_exact_denied_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearReminderFeedback()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            val settingsIntent = Intent(
+                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:${context.packageName}"),
+                            )
+                            runCatching { context.startActivity(settingsIntent) }
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(R.string.reminder_open_exact_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        onScheduleReminder(chosenMinutes, true)
+                    },
+                ) {
+                    Text(text = stringResource(R.string.reminder_use_inexact))
+                }
+            },
+        )
     }
 }
 

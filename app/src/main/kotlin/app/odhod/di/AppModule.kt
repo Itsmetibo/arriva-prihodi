@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import app.odhod.BuildConfig
 import app.odhod.config.ManifestUrlProvider
-import app.odhod.config.NoOpPostSwapHooks
 import app.odhod.config.PostSwapHooks
 import app.odhod.config.VariantManifestUrlProvider
 import app.odhod.data.appupdate.AppUpdateChecker
@@ -12,6 +11,7 @@ import app.odhod.data.settings.SettingsRepository
 import app.odhod.data.settings.UpdateStateStore
 import app.odhod.data.timetable.AndroidSqliteDbValidator
 import app.odhod.data.timetable.TimetableDbValidator
+import app.odhod.data.timetable.TimetableLoadState
 import app.odhod.data.timetable.TimetableRepository
 import app.odhod.data.timetable.TimetableUpdateManager
 import app.odhod.data.user.DepartureReminderDao
@@ -20,6 +20,13 @@ import app.odhod.data.user.FavouriteStationDao
 import app.odhod.data.user.RecentSearchDao
 import app.odhod.data.user.UserDatabase
 import app.odhod.data.user.WidgetConfigDao
+import app.odhod.location.OdhodLocationProvider
+import app.odhod.reminders.AlarmBackend
+import app.odhod.reminders.AndroidAlarmBackend
+import app.odhod.reminders.ReminderNotificationHelper
+import app.odhod.reminders.ReminderRevalidator
+import app.odhod.reminders.ReminderScheduler
+import app.odhod.widget.WidgetRefreshWorker
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -90,7 +97,50 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePostSwapHooks(): PostSwapHooks = NoOpPostSwapHooks()
+    fun provideAlarmBackend(@ApplicationContext context: Context): AlarmBackend =
+        AndroidAlarmBackend(context)
+
+    @Provides
+    @Singleton
+    fun provideReminderScheduler(
+        reminderDao: DepartureReminderDao,
+        alarmBackend: AlarmBackend,
+    ): ReminderScheduler = ReminderScheduler(
+        reminderDao = reminderDao,
+        alarmBackend = alarmBackend,
+    )
+
+    @Provides
+    @Singleton
+    fun provideLocationProvider(@ApplicationContext context: Context): OdhodLocationProvider =
+        OdhodLocationProvider(context)
+
+    @Provides
+    @Singleton
+    fun providePostSwapHooks(
+        @ApplicationContext context: Context,
+        timetableRepository: TimetableRepository,
+        reminderDao: DepartureReminderDao,
+        alarmBackend: AlarmBackend,
+    ): PostSwapHooks = object : PostSwapHooks {
+        override suspend fun onTimetableSwapped() {
+            val ready = timetableRepository.state.value as? TimetableLoadState.Ready
+            if (ready != null) {
+                val revalidator = ReminderRevalidator(
+                    reminderDao = reminderDao,
+                    alarmBackend = alarmBackend,
+                    isTripActive = { tripId, serviceDate ->
+                        ready.graph.hasTripActiveOn(tripId, serviceDate)
+                    },
+                    onReminderInvalidated = { reminder ->
+                        ReminderNotificationHelper.postInvalidatedNotification(context, reminder)
+                    },
+                )
+                runCatching { revalidator.revalidate() }
+            }
+            runCatching { WidgetRefreshWorker.refreshAllNow(context) }
+        }
+    }
 
     @Provides
     @Singleton
