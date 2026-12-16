@@ -14,6 +14,8 @@ keystore.properties
 *.db-shm
 *.db-wal
 *.db.gz
+app/src/main/assets/odhod_seed.bin
+app/src/main/assets/odhod_seed_manifest.json
 
 # Gradle
 .gradle/

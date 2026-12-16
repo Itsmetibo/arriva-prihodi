@@ -99,12 +99,14 @@ class Timetable:
         i = (d - start).days
         return 0 <= i < len(bits) * 8 and (bits[i >> 3] >> (i & 7)) & 1 == 1
 
-    def connections(self, D):
-        """All connections of trip instances on service days D-1, D, D+1, times as epoch seconds, sorted by dep."""
-        if D in self._conn_cache:
-            return self._conn_cache[D]
+    def connections(self, D, include_next=True):
+        """All connections of trip instances on service days D-1, D (and D+1), times as epoch seconds, sorted by dep."""
+        key = (D, include_next)
+        if key in self._conn_cache:
+            return self._conn_cache[key]
         conns, inst = [], []
-        for S in (D - dt.timedelta(days=1), D, D + dt.timedelta(days=1)):
+        days = [D - dt.timedelta(days=1), D] + ([D + dt.timedelta(days=1)] if include_next else [])
+        for S in days:
             base = service_day_start(S)
             for t, (svc, stops, tms, _) in self.trips.items():
                 if not self.active(svc, S):
@@ -115,12 +117,12 @@ class Timetable:
                     conns.append((base + tms[i][1], base + tms[i + 1][0], k, i, stops[i], stops[i + 1]))
         conns.sort(key=lambda c: (c[0], c[1], c[2], c[3]))
         deps = [c[0] for c in conns]
-        self._conn_cache[D] = (conns, deps, inst)
-        return self._conn_cache[D]
+        self._conn_cache[key] = (conns, deps, inst)
+        return self._conn_cache[key]
 
-    def earliest_arrival(self, a, b, D, t0_epoch, max_rides, min_transfer, max_walk):
+    def earliest_arrival(self, a, b, D, t0_epoch, max_rides, min_transfer, max_walk, include_next=True):
         """Layered CSA. Returns {rides: (arrival_epoch, journey)} with the best arrival using exactly <= rides rides."""
-        conns, deps, inst = self.connections(D)
+        conns, deps, inst = self.connections(D, include_next)
         A, B = set(self.station_stops[a]), set(self.station_stops[b])
         R = max_rides
         stand = [defaultdict(lambda: INF) for _ in range(R + 1)]  # stand[r][stop]: standing at stop after r rides (incl. walk)
@@ -140,13 +142,14 @@ class Timetable:
         start = bisect.bisect_left(deps, t0_epoch)
         for ci in range(start, len(conns)):
             dep, arr, k, seq, u, v = conns[ci]
-            if dep > min(best_target[1:]) and dep > best_target[R]:
+            # A connection departing after the best DIRECT arrival can't improve any "<= r rides" optimum
+            # (the cumulative optima are non-increasing in r). Also stop after a 30 h horizon.
+            if dep > best_target[1] or dep > t0_epoch + 30 * 3600:
                 break
             for r in range(1, R + 1):
                 if k not in boarded[r]:
+                    # first boarding (r == 1): no min transfer, also after an origin walk
                     ready = stand[r - 1][u] + (0 if r == 1 else min_transfer)
-                    if r == 1 and parent[0].get(u, ("",))[0] == "walk":
-                        ready = stand[0][u]  # walking from the origin carries no min transfer
                     if ready > dep:
                         continue
                     boarded[r][k] = (u, dep, seq)
