@@ -1,0 +1,2 @@
+feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version,feed_contact_url
+DUJPP,https://nap.si,sl,20261201,20270331,261216.1200000,https://dujpp.si

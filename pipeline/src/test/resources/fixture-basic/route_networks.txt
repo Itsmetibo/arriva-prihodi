@@ -1,0 +1,4 @@
+network_id,route_id
+NET_GOR,R1
+NET_GOR,R2
+NET_OSR,RL1

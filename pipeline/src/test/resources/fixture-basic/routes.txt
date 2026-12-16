@@ -1,0 +1,5 @@
+route_id,agency_id,route_short_name,route_long_name,route_type,route_color,route_text_color
+R1,1123,A6330,Kranj AP - Ljubljana AP,3,0055AA,FFFFFF
+R2,1123,A6400,Kranj AP - Brezje,3,0055AA,FFFFFF
+RN1,1119,N100,Nomago Route,3,FF0000,FFFFFF
+RL1,1118,1,LPP City Bus,3,00AA00,FFFFFF

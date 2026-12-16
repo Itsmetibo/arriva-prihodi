@@ -1,0 +1,4 @@
+service_id,date,exception_type
+SVC_WD,20261225,2
+SVC_WD,20261226,1
+SVC_HOL,20261225,1

@@ -1,0 +1,3 @@
+agency_id,agency_name,agency_url,agency_timezone,agency_email
+1119,Nomago d.o.o.,https://nomago.example,Europe/Ljubljana,info@example.invalid
+1118,LPP,https://lpp.example,Europe/Ljubljana,info@example.invalid
