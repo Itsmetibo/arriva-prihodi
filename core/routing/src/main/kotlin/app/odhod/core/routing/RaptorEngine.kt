@@ -308,6 +308,7 @@ class RaptorEngine(private val graph: TimetableGraph) {
         // bestRide[k][s] = earliest arrival at stop s in <= k rides ending with a RIDE
         // bestAny[k][s]  = earliest arrival at stop s in <= k rides ending with a RIDE or WALK
         val bestRide = Array(maxRounds + 1) { IntArray(stopCount) { INF } }
+        val bestRideLabel = Array(maxRounds + 1) { IntArray(stopCount) { -1 } }
         val bestAny = Array(maxRounds + 1) { IntArray(stopCount) { INF } }
         val bestAnyLabel = Array(maxRounds + 1) { IntArray(stopCount) { -1 } }
         val bestTarget = IntArray(maxRounds + 1) { INF }
@@ -433,6 +434,7 @@ class RaptorEngine(private val graph: TimetableGraph) {
                                     for (r in k..maxRounds) {
                                         if (arrOffset < bestRide[r][stopIdx]) {
                                             bestRide[r][stopIdx] = arrOffset
+                                            bestRideLabel[r][stopIdx] = rideLabelId
                                         }
                                     }
                                     if (!isRideImproved[stopIdx]) {
@@ -523,17 +525,7 @@ class RaptorEngine(private val graph: TimetableGraph) {
                     if (isTargetStop[u]) continue
 
                     val rideArr = bestRide[k][u]
-                    // Find the ride label at u for round k (note: if u was improved in round k,
-                    // bestAnyLabel[k][u] holds the ride label unless an earlier walk already beat it;
-                    // look up the ride label directly via candidate lookup if needed).
-                    val uLabel = bestAnyLabel[k][u]
-                    val parentRideLabel = if (uLabel >= 0 && arena.kind[uLabel] == KIND_RIDE && arena.arrOffset[uLabel] == rideArr) {
-                        uLabel
-                    } else {
-                        // Ride at u improved bestRide[k][u] even though an earlier walk beat bestAny[k][u]:
-                        // locate the just-added ride label (rare case, linear scan from end of arena).
-                        findLatestRideLabel(arena, u, rideArr)
-                    }
+                    val parentRideLabel = bestRideLabel[k][u]
                     if (parentRideLabel < 0) continue
 
                     val fpStart = graph.footpathOffsets[u]
@@ -744,15 +736,6 @@ class RaptorEngine(private val graph: TimetableGraph) {
         while (cur >= 0) {
             if (arena.kind[cur] == KIND_RIDE) return arena.dayIdx[cur]
             cur = arena.parent[cur]
-        }
-        return -1
-    }
-
-    private fun findLatestRideLabel(arena: LabelArena, stopIdx: Int, arrOffset: Int): Int {
-        for (id in arena.size - 1 downTo 0) {
-            if (arena.kind[id] == KIND_RIDE && arena.stopIdx[id] == stopIdx && arena.arrOffset[id] == arrOffset) {
-                return id
-            }
         }
         return -1
     }
