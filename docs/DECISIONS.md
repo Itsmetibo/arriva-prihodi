@@ -27,4 +27,12 @@ Small judgment calls made during the build, each with a one-line rationale. Majo
 - **At least one bus ride per journey**: Every returned journey contains at least one `Ride` leg (round `k >= 1`); pure walk-only origin-to-destination itineraries without any Arriva bus are never emitted.
 - **CLI `cli` source set isolates `sqlite-jdbc`**: `:core:routing` places `JdbcTimetableSource` and `RoutingCli` in a dedicated `cli` source set so `:core:routing`'s main `runtimeClasspath` has zero JDBC/Android dependencies and `:app` never bundles `sqlite-jdbc`, while `:core:routing:run` and `:core:routing:installDist` ship a standalone CLI with `--batch` JSONL support.
 
+## Phase 4
+- **Pin `androidx.hilt` (`1.3.0`), `navigation-compose` (`2.9.7`), `lifecycle` (`2.10.0`), and `okhttp` (`5.3.2`) for `compileSdk = 36`**: Their `-android` KMP sub-AARs in `1.4.0`/`2.10.2`/`2.11.1`/`5.5.1` declare `minCompileSdk=37`; pinning to the verified `compileSdk=36`-compatible stable versions honors the Phase 1 `compileSdk=36` decision with zero SDK platform downloads.
+- **Legacy compressed `jniLibs` packaging (`useLegacyPackaging = true`)**: Compresses MapLibre native libraries inside the universal 3-ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) APK to stay comfortably below the 30 MB sideload budget.
+- **Debug-only manifest override via `<filesDir>/debug_manifest_url.txt`**: Implemented exclusively in `app/src/debug/` (with localhost/10.0.2.2 cleartext network security config in `debug` only); zero exported receivers and completely absent from `release` manifest/APK.
+- **MapLibre OpenGL ES artifact (`org.maplibre.gl:android-sdk-opengl:13.8.0`)**: The default `android-sdk` 13.8.0 artifact declares `<uses-feature android:name="android.hardware.vulkan.version" android:required="true"/>`, which blocks installation on older `armeabi-v7a` devices and software-rendered emulators; the official OpenGL ES variant avoids the Vulkan hard requirement while preserving full OpenFreeMap Liberty vector rendering.
+- **Bundled seed asset named `odhod_seed.bin` with `noCompress += "bin"`**: AAPT2 strips `.gz` extensions from assets (renaming `odhod.db.gz` to `odhod.db` inside the APK), so `:app:copyBundledSeed` copies `odhod.db.gz` to `app/src/main/assets/odhod_seed.bin` uncompressed (already gzipped) alongside `odhod_seed_manifest.json` so `AssetManager.open("odhod_seed.bin")` streams the gzipped bytes reliably on all Android versions.
+
+
 
