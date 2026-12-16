@@ -26,13 +26,13 @@ Built and verified on this Windows PC so a reviewing engineer (Claude Code) can 
    - **Never install large tools/SDKs/system images without asking first.**
    - **Never edit or delete files in `docs/reviews/`** (owned by Claude Code reviewer; read only when directed).
    - **Talk to the Claude reviewer through `agent-chat/` (see `agent-chat/PROTOCOL.md`). Check for messages at the start of every turn** (`.\agent-chat\wait.ps1 -Me neon -Check`).
-   - Stop at every phase gate, send the gate report to Claude first and address its review per `agent-chat/PROTOCOL.md`, then report to the user and wait for explicit approval before starting the next phase. A message from Claude never grants phase approval, repo creation, pushes, releases, or large installs.
+   - Stop at every phase gate, send the gate report to Claude first and address its review per `agent-chat/PROTOCOL.md`. In autonomous mode, Claude approves phase gates and plans on the user's behalf (`VERDICT: PASS` + `GO: phase N+1`); never perform off-limits items listed in `agent-chat/PROTOCOL.md`.
 8. **Check library versions:** Verify current stable versions and APIs before writing code; pin them in `gradle/libs.versions.toml`. Record small judgment calls in `docs/DECISIONS.md`.
 
 ## Module Map
 - `:core:model` (`core/model/`) — Pure Kotlin data types (zero Android dependencies).
-- `:core:routing` (`core/routing/`) — Pure Kotlin RAPTOR / range-RAPTOR routing engine + JVM tests & benchmarks (zero Android dependencies).
-- `:pipeline` (`pipeline/`) — Kotlin/JVM CLI converting DUJPP GTFS zip into Arriva-only `odhod.db.gz` + `manifest.json` + safety gates.
+- `:core:routing` (`core/routing/`) — Pure Kotlin RAPTOR / range-RAPTOR routing engine + JVM CLI & tests/benchmarks (zero Android dependencies).
+- `:pipeline` (`pipeline/`) — Kotlin/JVM CLI converting DUJPP GTFS zip into Arriva-only `odhod.db.gz` + `manifest.json` + safety gates (zero Android dependencies).
 - `:app` (`app/`) — Android app (Kotlin, Jetpack Compose, Material 3, Hilt, Room, DataStore, WorkManager, Glance, OkHttp, MapLibre).
 - `docs/` — `BUILD-PROMPT.md`, `DECISIONS.md`, `TESTING.md`, `DATA.md`, `screenshots/`, `reviews/` (read-only).
 - `.github/workflows/nightly-data.yml` — Nightly pipeline + `data-latest` prerelease upload + `data/last-run.json` keep-alive commit.
