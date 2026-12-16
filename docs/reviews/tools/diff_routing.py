@@ -10,7 +10,8 @@ For every query and every ride budget r = 1..maxTransfers+1:
   * E_r < C_r                -> engine journey better than possible        (ILLEGAL)
   * C_r < C'_r and E_r != C_r -> optimum departs inside the window but the engine missed it (MISSED)
 Each engine journey is also checked leg by leg against the DB (LEG), for transfer gaps (GAP),
-window bounds (WINDOW), endpoints (ENDPOINT) and Pareto dominance inside the result set (PARETO).
+window bounds (WINDOW), endpoints (ENDPOINT), Pareto dominance inside the result set (PARETO), and
+dominance by any later departure, even outside the window (OUTSIDE, added at the Phase 6 gate).
 """
 import argparse, datetime as dt, json, os, random, sys
 from collections import Counter
@@ -136,6 +137,15 @@ def check(a):
                     break
         if len(set(summ)) != len(summ):
             fail("PARETO", f"{tag}: duplicate journeys")
+        # OUTSIDE (added at the Phase 6 gate): no journey may be dominated by a journey that leaves
+        # later (even after the window end) with <= rides and an arrival no later than it.
+        for (dep, arr, nr) in set(summ):
+            later = tt.earliest_arrival(q["from"], q["to"], D, dep + 60, nr, mt, mw, True)
+            best = min((later[r][0] for r in later if r <= nr), default=INF)
+            stats["outside_checks"] += 1
+            if best <= arr:
+                r_best = min((r for r in later if r <= nr and later[r][0] == best))
+                fail("OUTSIDE", f"{tag}: {epoch_to_local(dep)}->{epoch_to_local(arr)} ({nr} rides) dominated by later departure arriving {epoch_to_local(best)} via {tt.describe(later[r_best][1])}")
         ea = tt.earliest_arrival(q["from"], q["to"], D, t0, maxr, mt, mw, include_next)
         ea2 = tt.earliest_arrival(q["from"], q["to"], D, tend + 1, maxr, mt, mw, include_next)
         for r in range(1, maxr + 1):
