@@ -1,0 +1,168 @@
+name: Nightly Arriva Timetable Data
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: nightly-data
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle (with wrapper validation)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Run Arriva GTFS data pipeline and safety gates
+        id: pipeline
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :pipeline:run --args="--output-dir pipeline/build/out --cache-dir data-cache" --no-daemon
+
+      - name: Upload timetable assets to data-latest prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view data-latest >/dev/null 2>&1; then
+            gh release create data-latest \
+              --prerelease \
+              --title "Latest Arriva Timetable Data" \
+              --notes "Nightly Arriva Slovenija timetable compiled from the official DUJPP GTFS feed (nap.si). Vir podatkov: DUJPP (nap.si), licenca CC BY-SA 4.0 / Data source: DUJPP (nap.si), licensed CC BY-SA 4.0."
+          fi
+          # Upload database BEFORE manifest so clients never see a manifest pointing at an old binary.
+          gh release upload data-latest pipeline/build/out/odhod.db.gz --clobber
+          gh release upload data-latest pipeline/build/out/manifest.json --clobber
+          gh release edit data-latest --prerelease
+
+      - name: Commit keep-alive data/last-run.json to main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          NEW_FILE="pipeline/build/out/last-run.json"
+          CUR_FILE="data/last-run.json"
+
+          SHOULD_COMMIT=0
+          REASON=""
+
+          if [ ! -f "$CUR_FILE" ]; then
+            SHOULD_COMMIT=1
+            REASON="initial keep-alive record"
+          else
+            # Compare content fields ignoring lastCheckedAtUtc
+            OLD_SIG=$(jq -c '{schemaVersion,feedVersion,feedStart,feedEnd,sha256,sizeBytes,stats}' "$CUR_FILE")
+            NEW_SIG=$(jq -c '{schemaVersion,feedVersion,feedStart,feedEnd,sha256,sizeBytes,stats}' "$NEW_FILE")
+            if [ "$OLD_SIG" != "$NEW_SIG" ]; then
+              SHOULD_COMMIT=1
+              REASON="timetable updated"
+            else
+              LAST_COMMIT_TS=$(git log -1 --format=%ct -- "$CUR_FILE" 2>/dev/null || echo 0)
+              NOW_TS=$(date -u +%s)
+              AGE_SECONDS=$(( NOW_TS - LAST_COMMIT_TS ))
+              if [ "$AGE_SECONDS" -ge 604800 ]; then
+                SHOULD_COMMIT=1
+                REASON="7-day keep-alive heartbeat"
+              fi
+            fi
+          fi
+
+          if [ "$SHOULD_COMMIT" -eq 1 ]; then
+            cp "$NEW_FILE" "$CUR_FILE"
+            FEED_VER=$(jq -r '.feedVersion' "$CUR_FILE")
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$CUR_FILE"
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(data): update last-run.json (${FEED_VER}, ${REASON})"
+              PUSHED=0
+              for attempt in 1 2 3; do
+                if git push origin HEAD:main; then
+                  PUSHED=1
+                  break
+                fi
+                echo "Push attempt ${attempt} failed; rebasing on origin/main..."
+                git pull --rebase origin main
+              done
+              if [ "$PUSHED" -ne 1 ]; then
+                echo "Failed to push keep-alive commit after 3 attempts" >&2
+                exit 1
+              fi
+            fi
+          else
+            echo "Timetable unchanged and < 7 days since last keep-alive commit; skipping commit."
+          fi
+
+          # Belt-and-braces: reset workflow inactivity timer explicitly.
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/nightly-data.yml/enable"
+
+      - name: Close open data-pipeline alert issues on recovery
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          FEED_VER=$(jq -r '.feedVersion' pipeline/build/out/manifest.json)
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          OPEN_ISSUES=$(gh issue list --label data-pipeline --state open --json number --jq '.[].number')
+          for num in $OPEN_ISSUES; do
+            gh issue comment "$num" --body "Nightly timetable pipeline recovered cleanly on feed \`${FEED_VER}\`. Run: ${RUN_URL}"
+            gh issue close "$num"
+          done
+
+      - name: Open or comment on data-pipeline issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          gh label create data-pipeline \
+            --description "Nightly GTFS timetable pipeline alerts" \
+            --color B60205 \
+            --force
+          OPEN_ISSUE=$(gh issue list --label data-pipeline --state open --json number --jq '.[0].number // empty')
+          BODY=$(cat <<EOF
+          Nightly timetable pipeline failed.
+
+          - **Run:** ${RUN_URL}
+          - **Ref:** \`${GITHUB_REF}\`
+          - **Commit:** \`${GITHUB_SHA}\`
+          - **Event:** \`${GITHUB_EVENT_NAME}\`
+
+          The previous \`data-latest\` release was left untouched.
+          EOF
+          )
+          if [ -n "$OPEN_ISSUE" ]; then
+            gh issue comment "$OPEN_ISSUE" --body "$BODY"
+          else
+            gh issue create \
+              --label data-pipeline \
+              --title "Nightly timetable pipeline failed" \
+              --body "$BODY"
+          fi
