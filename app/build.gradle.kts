@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -144,7 +145,7 @@ val copyBundledSeed = tasks.register("copyBundledSeed") {
             val expectedSha = Regex("\"sha256\"\\s*:\\s*\"([0-9a-fA-F]{64})\"")
                 .find(manifestText)?.groupValues?.get(1)?.lowercase()
             if (expectedSha != null) {
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                val digest = MessageDigest.getInstance("SHA-256")
                 srcDbGz.inputStream().use { input ->
                     val buf = ByteArray(16 * 1024)
                     while (true) {
