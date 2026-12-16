@@ -1,0 +1,8 @@
+# Version catalog for Odhod.
+# Latest stable versions will be verified and pinned in Phase 1 (implementation plan).
+
+[versions]
+
+[libraries]
+
+[plugins]
