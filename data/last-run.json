@@ -1,0 +1,16 @@
+{
+    "schemaVersion": 1,
+    "feedVersion": "261216.1453580",
+    "builtAtUtc": "2026-12-16T19:30:57Z",
+    "lastCheckedAtUtc": "2026-12-16T19:30:57Z",
+    "feedStart": "2025-12-29",
+    "feedEnd": "2028-01-02",
+    "sha256": "ea2014af659a52e04b8744fe8c2e611f5308a9a52d4c00db080ee3b7687c5797",
+    "sizeBytes": 1637818,
+    "stats": {
+        "routes": 519,
+        "trips": 8117,
+        "stops": 3679,
+        "stations": 1968
+    }
+}
