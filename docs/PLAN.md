@@ -10,11 +10,11 @@ Prepared against [BUILD-PROMPT.md](BUILD-PROMPT.md) and [CHECKLIST.md](reviews/C
 | Component | Planned Version | Verification / Notes |
 |---|---|---|
 | JDK | `21` (`21.0.12.1+1-LTS` installed) | Used locally and on GitHub Actions Ubuntu runner |
-| Gradle Wrapper | `9.6.0` | Required minimum/default for AGP 9.5.x; pinned with `distributionSha256Sum=bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01` (Phase 0 S1) + validated in CI via `gradle/actions/setup-gradle@v4` |
+| Gradle Wrapper | `9.6.0` | Required minimum/default for AGP 9.5.x; pinned with `distributionSha256Sum=bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01` (Phase 0 S1) + validated in CI via SHA-pinned `gradle/actions/setup-gradle` (`v6.5.0`) |
 | AGP (`com.android.application`) | `9.5.3` | Latest stable AGP 9.5.x. Uses AGP 9 built-in Kotlin (do **not** apply legacy `org.jetbrains.kotlin.android` in `:app`) |
 | Kotlin (`jvm`, `plugin.compose`, `plugin.serialization`) | `2.4.21` | Latest stable Kotlin 2.4 patch; officially within KSP 2.3.15's supported range (`2.2.10`–`2.4.x`) |
 | KSP (`com.google.devtools.ksp`) | `2.3.15` | Latest stable KSP2; mandatory under AGP 9 (replaces `kapt`) |
-| `minSdk` / `targetSdk` / `compileSdk` | `26` / `36` / **`36`** | `android-36` and `android-36.1` are already installed (zero platform downloads). See Open Question #1 for optional `compileSdk = 37` |
+| `minSdk` / `targetSdk` / `compileSdk` | `26` / `36` / **`36`** | Approved at Phase 1 gate (`android-36` / `36.1` already installed; newer Compose 1.13.1 requires `minCompileSdk=37, minCompileMinorSdk=1`, i.e., `37.1`) |
 | `applicationId` | `app.odhod` | Permanent; never changed after first shared APK |
 | `abiFilters` | `arm64-v8a`, `armeabi-v7a`, `x86_64` | Single universal sideload APK; target **< 30 MB** (measured in Phase 4; `packaging.jniLibs.useLegacyPackaging = true` ready if uncompressed `.so` approaches limit) |
 
@@ -107,7 +107,8 @@ Verified behaviour across DST boundaries:
    - Cascade filter: `routes` → `trips` → `stop_times` → `stops` (only stops referenced by Arriva `stop_times`) → `services` (only services referenced by Arriva trips) → `route_networks`/`networks`.
 5. **Precomputation:**
    - **Stations:** Group Arriva stops by exact `stop_name` (preserving č/š/ž byte-for-byte). Position = arithmetic centroid `(avg lat, avg lon)`.
-     - `name_folded`: lowercase (`Locale.ROOT`), map `đ → d`, `đ/Đ → d`, `č → c`, `š → s`, `ž → z`, `ć → c`, then `Normalizer.Form.NFD` and strip `\p{InCombiningDiacriticalMarks}` so any remaining accented Latin characters also fold cleanly.
+     - `name_folded`: lowercase (`Locale.ROOT`) first, map `đ → d`, `č → c`, `š → s`, `ž → z`, `ć → c`, then `Normalizer.Form.NFD` and strip `\p{InCombiningDiacriticalMarks}` so any remaining accented Latin characters (including uppercase inputs like `ŠENTVID`) fold cleanly.
+     - **Far-apart same-name station guard (Phase 1 S3):** Compute each station's max pairwise walking distance across its stops; store `max_station_spread_m` in `meta`. Never create `same_station = 1` footpaths exceeding `1,500 m` walking distance (log every affected station name and stop pair) so future feeds with distant same-name stops can never "teleport" passengers.
      - `weekly_departures`: count of Arriva stop departures across the 7 days starting on `today` (in `Europe/Ljubljana`), summed across all stops of the station, for autocomplete ranking.
    - **Patterns & FIFO Split:**
      - Group trips by `(route_id, exact ordered list of stop_ids)`.
@@ -120,9 +121,9 @@ Verified behaviour across DST boundaries:
      - Compute pairwise haversine distances ($R = 6{,}371{,}000\text{ m}$) using a spatial grid index (no slow $O(N^2)$ surprises, exact for all pairs $\le 1{,}000\text{ m}$ + all same-station pairs).
      - `meters = Math.round(haversineMeters * 1.3).toInt()`.
      - `seconds = if (meters == 0) 0 else ceil(meters / (1.25 * 60.0)).toInt() * 60` (4.5 km/h = 1.25 m/s, rounded up to whole minutes).
-     - Store **both directions** `(u, v)` and `(v, u)`, no self-loops (`u != v`), whenever `u.station_id == v.station_id` (`same_station = 1`, always stored regardless of distance) OR `meters <= 1000` (`same_station = 0`).
+     - Store **both directions** `(u, v)` and `(v, u)`, no self-loops (`u != v`), whenever (`u.station_id == v.station_id` AND `meters <= 1500`, `same_station = 1` — exempt from user `maxWalkMeters` at query time, guarded against > 1,500 m teleportation per S3) OR `meters <= 1000` (`same_station = 0`).
 6. **SQLite Schema (`odhod.db`, `PRAGMA page_size=4096`, `VACUUM`, `PRAGMA integrity_check`):**
-   - `meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)` — `schema_version` (`"1"`), `feed_version`, `feed_start`, `feed_end`, `built_at_utc`, `source_url`, `source_sha256`, `agency_name`, `attribution` (`"Vir podatkov: DUJPP (nap.si), licenca CC BY-SA 4.0"`), `routes`, `trips`, `stops`, `stations`, `stop_times`, `services`, `patterns`, `pattern_splits`, `footpaths`.
+   - `meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)` — `schema_version` (`"1"`), `feed_version`, `feed_start`, `feed_end`, `built_at_utc`, `source_url`, `source_sha256`, `agency_name`, `attribution` (`"Vir podatkov: DUJPP (nap.si), licenca CC BY-SA 4.0"`), `routes`, `trips`, `stops`, `stations`, `stop_times`, `services`, `patterns`, `pattern_splits`, `footpaths`, `max_station_spread_m`.
    - `station(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, name_folded TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, weekly_departures INTEGER NOT NULL)` + index on `name_folded`.
    - `stop(id TEXT PRIMARY KEY, idx INTEGER NOT NULL UNIQUE, station_id INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)` (dense integer `idx` `0..N-1` enables O(1) array indexing in RAPTOR!).
    - `route(id TEXT PRIMARY KEY, idx INTEGER NOT NULL UNIQUE, short_name TEXT NOT NULL, long_name TEXT NOT NULL, color TEXT, text_color TEXT, network TEXT)`.
@@ -146,11 +147,11 @@ Verified behaviour across DST boundaries:
 8. **GitHub Repository & Nightly Workflow (`.github/workflows/nightly-data.yml`):**
    - Repo: `Itsmetibo/odhod` (public; created after `GO: phase 2`; send `question: ready to push` to Claude before the first push).
    - Workflow triggers: `schedule: - cron: '30 2 * * *'` + `workflow_dispatch:`.
-   - `permissions: contents: write, issues: write`.
+   - `permissions: contents: write, issues: write, actions: write`.
    - `concurrency: { group: nightly-data, cancel-in-progress: false }`.
-   - Steps: `actions/checkout@v4` (`fetch-depth: 0`), `actions/setup-java@v4` (JDK 21), `gradle/actions/setup-gradle@v4` (wrapper validation enabled), run `./gradlew :pipeline:run --args="--output-dir pipeline/build/out --cache-dir data-cache"` (`set -euo pipefail`, no `continue-on-error`).
-   - Upload `odhod.db.gz` + `manifest.json` to prerelease tag `data-latest` (`--prerelease`, `--clobber`, release notes include CC BY-SA 4.0 DUJPP attribution).
-   - Keep-alive commit to `main` (`data/last-run.json`, bot identity `github-actions[bot]`): commit when `feedVersion`/`sha256`/`stats` changed OR `>= 7` days since the last commit to `data/last-run.json` (checked via `git log -1 --format=%ct -- data/last-run.json`, updating `lastCheckedAtUtc` so the 7-day commit has a clean diff), with a 3-attempt `git pull --rebase && git push` retry loop.
+   - Steps: SHA-pinned `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` (`v7.0.1`, `fetch-depth: 0`), `actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880` (`v6.3.0`, JDK 21), `gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb` (`v6.5.0`, wrapper validation enabled), run `./gradlew :pipeline:run --args="--output-dir pipeline/build/out --cache-dir data-cache"` (`set -euo pipefail`, no `continue-on-error`). No URL-override workflow input in production; forced failure is tested on a temporary branch and deleted afterwards.
+   - Upload (asset order enforced per S5): create `data-latest` prerelease if missing (`gh release view data-latest || gh release create data-latest --prerelease --title "Latest Arriva Timetable Data" --notes "Nightly Arriva Slovenija timetable compiled from DUJPP GTFS (nap.si), licensed under CC BY-SA 4.0."`), upload `odhod.db.gz` **first**, then `manifest.json` **last** (`--clobber`), and keep `--prerelease` set.
+   - Keep-alive commit to `main` (`data/last-run.json`, bot identity `github-actions[bot]`): commit when `feedVersion`/`sha256`/`stats` changed OR `>= 7` days since the last commit to `data/last-run.json` (checked via `git log -1 --format=%ct -- data/last-run.json`, updating `lastCheckedAtUtc` so the 7-day commit has a clean diff), with a 3-attempt `git pull --rebase && git push` retry loop, followed by belt-and-braces `gh api -X PUT repos/${{ github.repository }}/actions/workflows/nightly-data.yml/enable` (Phase 1 N3).
    - Failure/recovery issues: on `failure()`, ensure `data-pipeline` label exists and comment on existing open issue (or create one); on `success()`, comment and close any open `data-pipeline` issue.
 9. **Phase 2 Tests:**
    - Plain-text diffable GTFS fixtures under `pipeline/src/test/resources/` (no committed `.zip`/`.db` — Phase 0 N1): Arriva filter + no-Arriva failure, station grouping, diacritic folding (`Šentvid`/`đ`/`ć`/`č`/`ž`), footpaths (same-station > 1000 m kept, cross-station ≤ 1000 m kept, > 1000 m dropped, ceil-minute rounding, no self-loops), calendar expansion (weekdays, type-2 removal, type-1 addition, calendar_dates-only service), times `>= 24:00:00`, FIFO overtaking pattern split, and every safety gate tripping cleanly.
@@ -183,7 +184,10 @@ Verified behaviour across DST boundaries:
      - Initial origin walk (e.g., "My location" walk from GPS to origin stops: boardable iff `dep >= queryStart + originWalkSeconds`).
      - Final destination walk (alighting at $u$ and walking to target stop $v \in B$: arrival at target is `arr + w`).
      - Staying on the same trip through intermediate stops (same-trip continuity — never a transfer).
-3. **No consecutive walks:** Footpaths are relaxed only from stops reached by a ride leg in the current round (never chained walk→walk).
+3. **Round 0 origin footpaths & no consecutive walks (Phase 1 S2):**
+   - For a station search (`A → B`), round 0 seeds all `stop_id`s of Station A (`originWalkSeconds = 0`) **and** relaxes usable footpaths (`sameStation || meters <= maxWalkMeters`) from those origin stops to nearby stops (still zero `minTransferSeconds` on that initial walk; if a stop is reached by both 0-walk and walk, keep the shorter 0-walk).
+   - For a `"My location"` search, origin stops are already reached by an initial walk from the user's GPS coordinate, so round 0 does **not** chain another footpath after them.
+   - In rounds `k >= 1`, footpaths are relaxed only from stops reached by a ride leg in round `k` — never chaining walk → walk.
 4. **Same-trip continuity:** Never count remaining on the same trip as a transfer, and never board the exact same `(tripIdx, serviceDate)` instance twice.
 5. **Origin & destination stops:**
    - Station search (`A → B`): origin set = all `stop_id`s of Station A (`originWalkSeconds = 0`); target set = all `stop_id`s of Station B.
@@ -203,12 +207,18 @@ Verified behaviour across DST boundaries:
     4. Stop early if no stops were marked.
   - Extract journeys reaching any target stop, convert all offsets back to `Instant` (`Instant.ofEpochSecond(baseEpochSec + offset)`), apply exact **Pareto pruning** on `(departure >=, arrival <=, transfers <=)` (tie-break: shorter total walk metres, then deterministic trip ID order), and sort ascending by `(departure, arrival, transfers)`.
 
-### JVM CLI Search Tool (`:core:routing:run`)
+### JVM CLI Search Tool (`:core:routing:run` & `:core:routing:installDist`, Phase 1 S4)
 Requested by Claude for differential testing against `oracle.py`:
-```powershell
-.\gradlew.bat :core:routing:run --args="--db <path>\odhod.db --from 'Kranj AP' --to 'Maribor AP' --date 2026-12-17 --time 06:00 [--window 180] [--max-transfers 3] [--min-transfer 3] [--max-walk 400] [--json]"
-```
-Outputs Pareto-optimal journeys (human-readable or structured `--json`) with route short name, `tripId`, `serviceDate`, from/to `stopId` & station name, ISO-8601 instants in `Europe/Ljubljana` (`+01:00` / `+02:00`), and walk legs with `meters` and `seconds`.
+- Single query:
+  ```powershell
+  .\gradlew.bat :core:routing:run --args="--db <path>\odhod.db --from 'Kranj AP' --to 'Maribor AP' --date 2026-12-17 --time 06:00 [--window 180] [--max-transfers 3] [--min-transfer 3] [--max-walk 400] [--json]"
+  ```
+- Batch mode (loads `TimetableGraph` **once**, reads UTF-8 lines `from;to;date;time[;window;maxTransfers;minTransfer;maxWalk]`, writes one JSON Lines record per query echoing the query parameters):
+  ```powershell
+  core\routing\build\install\routing\bin\routing.bat --db <path>\odhod.db --batch queries.txt
+  ```
+- Provided via `:core:routing:installDist` (isolating `sqlite-jdbc` strictly to the distribution/CLI/test classpath so `:app` never receives `sqlite-jdbc`).
+Outputs Pareto-optimal journeys (human-readable or structured `--json` / JSONL) with route short name, `tripId`, `serviceDate`, from/to `stopId` & station name, ISO-8601 instants in `Europe/Ljubljana` (`+01:00` / `+02:00`), and walk legs with `meters` and `seconds`.
 
 ### Phase 3 Tests & Benchmarks
 - Hand-made pure-Kotlin fixtures with expected journeys documented in comments:
@@ -227,6 +237,7 @@ Outputs Pareto-optimal journeys (human-readable or structured `--json`) with rou
   13. Same-trip continuity (loop/through trip never counted as a transfer)
   14. Device default TZ set to `America/New_York` produces byte-identical results
   15. `"My location"` multi-station origin set with walking times
+  16. Origin footpath in round 0 (Phase 1 S2: station A has no departure, but a stop 300 m away does)
 - JVM benchmark test on the real `odhod.db`: verify graph load `< 1.5 s`, direct search `< 300 ms`, 3-transfer search (including Kranj AP → Maribor AP) `< 800 ms`.
 
 ---
@@ -236,7 +247,7 @@ Outputs Pareto-optimal journeys (human-readable or structured `--json`) with rou
 ### Data Layer (Strictly Separated Databases)
 - **Timetable DB (`<filesDir>/timetable/odhod.db`):**
   - Read-only (`SQLiteDatabase.openDatabase(..., OPEN_READONLY)`), wrapped in `TimetableDatabaseHolder` with a coroutine `Mutex` for safe swaps.
-  - **Bundled seed:** Gradle task `:app:verifyBundledSeed` / `:app:copyBundledSeed` copies `pipeline/build/out/odhod.db.gz` → `app/src/main/assets/odhod.db.gz` and **fails with an actionable error** if missing (Phase 0 N2). Unpacked atomically on first launch or if the installed DB fails `PRAGMA quick_check`.
+  - **Bundled seed & APK-update upgrade check (Phase 0 N2, Phase 1 S6):** Gradle task `:app:copyBundledSeed` copies `pipeline/build/out/odhod.db.gz` → `app/src/main/assets/odhod.db.gz` and **fails with an actionable error** if missing. On app startup, check the installed DB against the bundled seed: if the installed DB is missing, fails `PRAGMA quick_check`, has `schema_version != SUPPORTED_SCHEMA_VERSION`, **or** the bundled seed's `feed_version`/`built_at_utc` is newer than the installed DB, unpack and replace via the same atomic swap (covered by an update-manager unit test).
   - Background index loader warms `TimetableGraph` at app startup (`Dispatchers.Default`) while UI renders immediately, logging load & query timings in `BuildConfig.DEBUG` only.
 - **User DB (Room `odhod_user.db`):**
   - Completely separate SQLite file; never modified by timetable swaps.
@@ -246,8 +257,8 @@ Outputs Pareto-optimal journeys (human-readable or structured `--json`) with rou
 
 ### Timetable & App Update Managers
 - **`TimetableUpdateManager`:**
-  - Single `BuildConfig.DATA_MANIFEST_URL = "https://github.com/Itsmetibo/odhod/releases/download/data-latest/manifest.json"` (debug builds support overriding via an explicit debug-only intent/broadcast receiver or Settings debug toggle for Emulator Check 8).
-  - Exact order: fetch `manifest.json` → check `schemaVersion <= 1` (if newer: keep old DB + set banner flag) → compare `feedVersion` → download `.gz.tmp` → **verify SHA-256 before gunzip** → gunzip to `odhod.db.new` (same dir) → `OPEN_READONLY` + `PRAGMA quick_check` + sanity query → acquire mutex, close DB, backup `odhod.db` → `odhod.db.bak`, atomic `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)` → reopen + rebuild `TimetableGraph` (restore `.bak` on any failure) → refresh widgets + revalidate reminders.
+  - Single `BuildConfig.DATA_MANIFEST_URL = "https://github.com/Itsmetibo/odhod/releases/download/data-latest/manifest.json"`. Any debug-only manifest URL override for Emulator Check 8 lives strictly in `app/src/debug/` (non-exported, completely absent from `release` manifest/APK per Phase 1 N2).
+  - Exact order: fetch `manifest.json` → check `schemaVersion <= 1` (if newer: keep old DB + set banner flag) → compare `feedVersion` → download `.gz.tmp` → **verify SHA-256 before gunzip** (on mismatch: delete temp, keep old DB, treat as silent "retry next time" without an error banner per Phase 1 S5) → gunzip to `odhod.db.new` (same dir) → `OPEN_READONLY` + `PRAGMA quick_check` + sanity query → acquire mutex, close DB, backup `odhod.db` → `odhod.db.bak`, atomic `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)` → reopen + rebuild `TimetableGraph` (restore `.bak` on any failure) → refresh widgets + revalidate reminders.
   - Scheduled daily via WorkManager (`NetworkType.CONNECTED`, `requiresBatteryNotLow = true`), plus on app foreground if `> 6 h` since last check, plus manual button in Settings.
 - **`AppUpdateChecker`:**
   - Weekly check against `GET https://api.github.com/repos/Itsmetibo/odhod/releases`.
@@ -293,9 +304,9 @@ Outputs Pareto-optimal journeys (human-readable or structured `--json`) with rou
 
 ---
 
-## 8. Open Questions for Claude (Phase 1 Gate)
+## 8. Phase 1 Gate Decisions (Resolved by Claude on User's Behalf)
 
-1. **`compileSdk = 36` (recommended) vs `compileSdk = 37`:** `compose-bom 2026.06.01` (`ui 1.11.4`, `material3 1.4.0`) and `core-ktx 1.18.0` compile cleanly against the already-installed `android-36` platform with zero SDK downloads. Upgrading to `compose-bom 2026.12.00` (`ui 1.13.1`, `material3 1.5.0`) + `core-ktx 1.20.0` requires installing `platforms;android-37` (~106 MB via `sdkmanager`). Approve **`compileSdk = 36`** (or authorise installing `platforms;android-37`)?
-2. **Gradle `9.6.0` + AGP `9.5.3` + Kotlin `2.4.21` + KSP `2.3.15` + Hilt `2.61`:** Approve bumping the wrapper from `9.2.1` to `9.6.0` (with pinned SHA-256) at the start of Phase 2?
-3. **Additive transfer-time rule (`dep >= arr + walkSeconds + minTransferSeconds`):** Confirm this matches how `oracle.py` will evaluate transfers so Phase 3's 1,800 differential tests use identical semantics.
-4. **Forced-failure workflow test (Phase 2/6):** To verify the `data-pipeline` failure issue opens and auto-closes cleanly without polluting `main`, we'll trigger `workflow_dispatch` with an optional test input (e.g. `test_url_override`, restricted to `workflow_dispatch` only — never on `schedule`) OR run on a temporary test branch and delete the branch afterwards. Preference between the two?
+1. **`compileSdk = 36` approved** with Compose BOM `2026.06.01` + `core-ktx 1.18.0` (avoiding `platforms;android-37` / `37.1` platform churn; future AAR checks will inspect `minCompileMinorSdk` and `minAndroidGradlePluginVersion` as well).
+2. **Gradle `9.6.0` (pinned SHA-256) + AGP `9.5.3` + Kotlin `2.4.21` + KSP `2.3.15` + Hilt `2.61` approved.**
+3. **Additive transfer-time rule (`dep >= arr + walkSeconds + minTransferSeconds`) + round-0 origin footpaths confirmed** identically for `:core:routing` and Claude's `oracle.py`.
+4. **Forced-failure workflow test:** temporary test branch with a broken URL run via `workflow_dispatch --ref <branch>`, then branch deleted (no URL override input in production workflow).
