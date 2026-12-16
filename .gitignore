@@ -40,6 +40,10 @@ local_output/
 agent-chat/messages/
 agent-chat/.last-read-*
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # IDE (Android Studio / IntelliJ)
 .idea/
 *.iml
