@@ -48,3 +48,50 @@ Verified end-to-end on `hermes` against a local Python HTTP server on `127.0.0.1
 - `phase4-update-swapped.png` — Check 8a: swapped to `feed 261299.9999999`.
 - `phase4-update-bad-sha.png` — Check 8b: bad SHA-256 rejected, `261299.9999999` retained.
 - `phase4-update-schema-too-new.png` — Check 8c: `schemaVersion=2` Home banner + Room recent searches preserved.
+
+## Phase 5 Verification (`hermes` API 33 + `hermes36` API 36)
+
+### Compose UI Instrumented Tests (`connectedDebugAndroidTest` on `hermes` API 33)
+Command: `.\gradlew.bat :app:connectedDebugAndroidTest`
+- **`app.odhod.OdhodUiTest`: 4/4 PASSED (`11.219 s`, 0 failures, 0 errors):**
+  1. `autocompleteWithDiacriticsAndSearchResultsDetailFlow` (`sentvid` → `Ljubljana Šentvid`, `Kranj AP → Ljubljana AP` search → results → trip detail)
+  2. `swapButtonSwapsDepartureAndDestination`
+  3. `favouritesAddAndRemovePersistsOnHome`
+  4. `languageSwitchChangesUiToSlovenianAndBack` (`Slovenščina` → `Nastavitve`/`V bližini` → `English`)
+
+### `maxWalkMeters` Setting Verification on Real Data
+- Query: `Ljubljana AP → Kamnik` on `2026-12-17` from `23:00` (+180 m):
+  - `--max-walk 200`: **2 Pareto journeys** (`383 m` footpath to `Ljubljana Friškovec` filtered out).
+  - `--max-walk 400`: **3 Pareto journeys** (`383 m` footpath to `Ljubljana Friškovec` included).
+
+### Check 5 — Location, Offline Nearby List, Online MapLibre Map & "My Location" (`hermes` API 33)
+- Injected `adb emu geo fix 14.3556 46.2389` (Kranj; longitude first) via pure platform `LocationManagerCompat` (zero Play Services).
+- Zero permission dialogs on app startup; clear rationale card (`Location access`) shown only on first Nearby visit (`phase5-nearby-rationale.png`).
+- **Offline Nearby List (airplane mode ON):** displays `Kranj Novi dom` (`344 m · 5 min walk`, `22:32 A6329 → Ljubljana AP`, `22:52 A6330 → Kranj AP`), `Kranj Globus` (`461 m · 7 min walk`, `22:26 A6329 → Ljubljana AP`, `22:32 A6196 → Kranj AP`, `22:41 A6196 → Škofja Loka`, `22:46 A6325 → Kranj AP`) (`phase5-nearby-list-offline.png`).
+- **Offline Map fallback (airplane mode ON):** displays `"Map tiles need an internet connection. The nearby list works fully offline."` (`phase5-nearby-map-offline.png`).
+- **Online MapLibre OpenGL ES (`tiles.openfreemap.org/styles/liberty`):** renders Kranj OpenFreeMap vector tiles, clustered/unclustered Arriva station markers, user location dot, center-on-location FAB, and `"© OpenStreetMap contributors, OpenFreeMap"` attribution (`phase5-nearby-map-online.png`).
+- **"My location" origin search:** `My location → Ljubljana AP` (Thu 17 Dec `05:00`) returns `Walk 7 min (461 m) · My location → Kranj Globus` + `A6320 05:11 → 05:55` (`phase5-mylocation-results.png`, `phase5-mylocation-detail.png`).
+
+### Check 6 — Departure Reminders on BOTH `hermes` (API 33) & `hermes36` (API 36)
+- **`hermes` (API 33):**
+  - **6a (Live exact alarm fire):** `POST_NOTIFICATIONS` requested only on first `Remind me` tap; scheduled 5-min reminder for live trip `A6201` `Podblica → Kranj AP` departing `22:38` (`trip=465614`, scheduled 6.2 min ahead); confirmed `ReminderAlarmReceiver` in `dumpsys alarm`; real notification `"Bus A6201 departs at 22:38 / Podblica → Kranj AP"` fired on time at `22:33` (`phase5-reminder-scheduled-api33.png`, `phase5-reminder-notification-api33.png`).
+  - **6b (Exact alarms denied via `appops deny`):** displays `"Exact alarms disabled"` dialog offering `"Open settings"` and `"Schedule anyway (may be a few minutes late)"` (`phase5-reminder-exact-denied-api33.png`); inexact reminder appears in Settings with `"May be a few minutes late"` badge and Cancel button (`phase5-settings-reminders.png`).
+  - **6c (Post-swap reminder invalidation):** served local patched DB (`feed 261299.reval01`) missing `trip 493775`; `ReminderRevalidator` automatically cancelled alarm, removed reminder from Room, and posted `"Timetable changed"` notification (verified in `dumpsys notification --noredact`).
+  - **6d (Reboot rescheduling):** scheduled reminder for `04:55` (`A6325`), ran `adb reboot`, verified `BootCompletedReceiver` automatically rescheduled `tag=*walarm*:app.odhod/.reminders.ReminderAlarmReceiver` in `dumpsys alarm` after reboot.
+- **`hermes36` (API 36 / Android 16):**
+  - Zero permission prompts on cold start; `POST_NOTIFICATIONS` requested on first `Remind me` tap.
+  - Exact alarms **denied by default** on API 36 → `"Exact alarms disabled"` dialog displayed automatically (`phase5-reminder-exact-denied-api36.png`); inexact fallback scheduled (`Reminder set for ~04:15 (may be a few minutes late).`, `phase5-reminder-inexact-api36.png`) and confirmed in `dumpsys alarm`.
+  - After granting `SCHEDULE_EXACT_ALARM`, exact reminder scheduled cleanly (`Reminder set for 04:20.`, `phase5-reminder-exact-api36.png`).
+
+### Check 7 — Glance Home Screen Widget & 15-Minute Refresh Lifecycle (`hermes`)
+- Added Odhod widget via Pixel Launcher Widgets tray → `OdhodWidgetConfigActivity` listed favourite routes (`phase5-widget-config.png`).
+- Selecting `Kranj AP → Ljubljana AP` rendered live offline widget showing 3 upcoming departures (`23:10 A6350 Direct`, `23:40 A6335 Direct`, `04:25 A6330 Direct`) + `updated 22:26` (`phase5-widget-homescreen.png`).
+- Tapping widget deep-linked directly into `ResultsScreen` for `Kranj AP → Ljubljana AP`.
+- `dumpsys jobscheduler` confirmed 15-minute `WidgetRefreshWorker` job (`JOB #u0a185/4`, `TIMING_DELAY`) was absent before adding widget, active while widget existed, and cancelled cleanly when the last widget was removed.
+
+### Check 9 — Localization (SL & EN), Light & Dark, 200% Font Scale & Accessibility Audit
+- **Automated `uiautomator` accessibility audit (Pixel 5 440 dpi, `48 dp = 132 px`):** **0 issues** (zero missing TalkBack labels, zero undersized clickable touch targets) across Home (`10` clickable), Nearby List (`8`), Settings (`8`), Results (`8`), Detail (`5`).
+- **Screenshots (`docs/screenshots/`):**
+  - EN Dark: `phase5-en-dark-home.png`, `phase5-en-dark-results.png`, `phase5-en-dark-detail.png`
+  - SL Light: `phase5-sl-settings.png`, `phase5-sl-light-home.png`, `phase5-sl-light-results.png`, `phase5-sl-light-detail.png`
+  - SL Dark + 200% font scale: `phase5-sl-dark-200-home.png`, `phase5-sl-dark-200-results.png`, `phase5-sl-dark-200-detail.png`

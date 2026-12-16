@@ -34,5 +34,13 @@ Small judgment calls made during the build, each with a one-line rationale. Majo
 - **MapLibre OpenGL ES artifact (`org.maplibre.gl:android-sdk-opengl:13.8.0`)**: The default `android-sdk` 13.8.0 artifact declares `<uses-feature android:name="android.hardware.vulkan.version" android:required="true"/>`, which blocks installation on older `armeabi-v7a` devices and software-rendered emulators; the official OpenGL ES variant avoids the Vulkan hard requirement while preserving full OpenFreeMap Liberty vector rendering.
 - **Bundled seed asset named `odhod_seed.bin` with `noCompress += "bin"`**: AAPT2 strips `.gz` extensions from assets (renaming `odhod.db.gz` to `odhod.db` inside the APK), so `:app:copyBundledSeed` copies `odhod.db.gz` to `app/src/main/assets/odhod_seed.bin` uncompressed (already gzipped) alongside `odhod_seed_manifest.json` so `AssetManager.open("odhod_seed.bin")` streams the gzipped bytes reliably on all Android versions.
 
+## Phase 5
+- **Locale filtering (`localeFilters += listOf("en", "sl")`, Phase 4 S2)**: Restricts packaged library string resources to English and Slovenian, shrinking `resources.arsc` (`529 KB` → `280 KB`) and avoiding partially translated system strings in unsupported locales.
+- **Consistent friendly informal Slovenian (`ti`) register & `"V bližini"` label (Phase 4 N1–N3)**: Standardized all Slovenian copy on the informal `"ti"` register, fixed Slovenian dual `"dneva"` in stale-data plurals, and changed the nearby tab/title from `"Blizu"` to `"V bližini"`.
+- **Glance widget reactive state (`PreferencesGlanceStateDefinition`) + 12-hour lookahead**: Stores precomputed next-3 offline departures and timestamp in Glance's DataStore preferences so configuration completion, 15-minute `WidgetRefreshWorker` runs, and timetable swaps recompose the widget immediately; 12-hour lookahead ensures 3 real departures still appear late at night (rolling smoothly into early next morning).
+- **Pre-sorted `stationsByPopularity` index in `TimetableGraph`**: Pre-computes popularity order once at load time so empty-query station picker opens run in O(limit) instead of re-sorting all 1,968 stations.
+- **Optional location hardware (`uses-feature required="false"`, Phase 4 N5)**: Declares `android.hardware.location` and `.gps` as non-required so devices without GPS hardware can still install Odhod.
+- **Reactive connectivity via `ConnectivityManager.registerDefaultNetworkCallback`**: Nearby Map tab immediately transitions between its friendly offline fallback and live OpenFreeMap tiles when connectivity changes without requiring screen navigation.
+
 
 

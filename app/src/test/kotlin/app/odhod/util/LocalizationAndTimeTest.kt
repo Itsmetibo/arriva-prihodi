@@ -50,6 +50,16 @@ class LocalizationAndTimeTest {
         assertEquals("2 postajališči", res.getQuantityString(R.plurals.stops_count, 2, 2))
         assertEquals("3 postajališča", res.getQuantityString(R.plurals.stops_count, 3, 3))
         assertEquals("5 postajališč", res.getQuantityString(R.plurals.stops_count, 5, 5))
+
+        assertEquals("Vozni red je star 101 dan.", res.getQuantityString(R.plurals.freshness_stale_7d, 101, 101))
+        assertEquals("Vozni red je star 102 dneva.", res.getQuantityString(R.plurals.freshness_stale_7d, 102, 102))
+        assertEquals("Vozni red je star 103 dni.", res.getQuantityString(R.plurals.freshness_stale_7d, 103, 103))
+        assertEquals("Vozni red je star 105 dni.", res.getQuantityString(R.plurals.freshness_stale_7d, 105, 105))
+
+        assertEquals("1 minuta pred odhodom", res.getQuantityString(R.plurals.reminder_minutes_before, 1, 1))
+        assertEquals("2 minuti pred odhodom", res.getQuantityString(R.plurals.reminder_minutes_before, 2, 2))
+        assertEquals("3 minute pred odhodom", res.getQuantityString(R.plurals.reminder_minutes_before, 3, 3))
+        assertEquals("5 minut pred odhodom", res.getQuantityString(R.plurals.reminder_minutes_before, 5, 5))
     }
 
     @Test
