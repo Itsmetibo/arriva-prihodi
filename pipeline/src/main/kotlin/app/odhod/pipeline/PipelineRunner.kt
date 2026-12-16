@@ -90,6 +90,7 @@ class PipelineRunner(
                 lastCheckedAtUtc = builtAtUtc.toString(),
                 feedStart = compiled.feedStart.toString(),
                 feedEnd = compiled.feedEnd.toString(),
+                sourceSha256 = sourceSha256,
                 sha256 = dbGzSha256,
                 sizeBytes = dbGzBytes,
                 stats = stats,

@@ -42,6 +42,7 @@ data class LastRunInfo(
     val lastCheckedAtUtc: String,
     val feedStart: String,
     val feedEnd: String,
+    val sourceSha256: String = "",
     val sha256: String,
     val sizeBytes: Long,
     val stats: TimetableStats,

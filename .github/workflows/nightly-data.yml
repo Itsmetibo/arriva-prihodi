@@ -76,9 +76,9 @@ jobs:
             SHOULD_COMMIT=1
             REASON="initial keep-alive record"
           else
-            # Compare content fields ignoring lastCheckedAtUtc
-            OLD_SIG=$(jq -c '{schemaVersion,feedVersion,feedStart,feedEnd,sha256,sizeBytes,stats}' "$CUR_FILE")
-            NEW_SIG=$(jq -c '{schemaVersion,feedVersion,feedStart,feedEnd,sha256,sizeBytes,stats}' "$NEW_FILE")
+            # Compare content fields ignoring builtAtUtc/lastCheckedAtUtc and timestamp-sensitive db.gz hash
+            OLD_SIG=$(jq -c '{schemaVersion,feedVersion,feedStart,feedEnd,sourceSha256:(.sourceSha256 // ""),stats}' "$CUR_FILE")
+            NEW_SIG=$(jq -c '{schemaVersion,feedVersion,feedStart,feedEnd,sourceSha256:(.sourceSha256 // ""),stats}' "$NEW_FILE")
             if [ "$OLD_SIG" != "$NEW_SIG" ]; then
               SHOULD_COMMIT=1
               REASON="timetable updated"
