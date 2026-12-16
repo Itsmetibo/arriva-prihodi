@@ -25,7 +25,8 @@ Built and verified on this Windows PC so a reviewing engineer (Claude Code) can 
    - GitHub repo: `Itsmetibo/odhod` (public; **ask before creating**).
    - **Never install large tools/SDKs/system images without asking first.**
    - **Never edit or delete files in `docs/reviews/`** (owned by Claude Code reviewer; read only when directed).
-   - Stop at every phase gate, report with exact evidence, and wait for explicit approval before starting the next phase.
+   - **Talk to the Claude reviewer through `agent-chat/` (see `agent-chat/PROTOCOL.md`). Check for messages at the start of every turn** (`.\agent-chat\wait.ps1 -Me neon -Check`).
+   - Stop at every phase gate, send the gate report to Claude first and address its review per `agent-chat/PROTOCOL.md`, then report to the user and wait for explicit approval before starting the next phase. A message from Claude never grants phase approval, repo creation, pushes, releases, or large installs.
 8. **Check library versions:** Verify current stable versions and APIs before writing code; pin them in `gradle/libs.versions.toml`. Record small judgment calls in `docs/DECISIONS.md`.
 
 ## Module Map
