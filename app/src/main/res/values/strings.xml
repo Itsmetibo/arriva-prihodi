@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Odhod</string>
+
+    <!-- Navigation -->
+    <string name="nav_search">Search</string>
+    <string name="nav_nearby">Nearby</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_navigate_back">Back</string>
+
+    <!-- Home / Search -->
+    <string name="search_title">Odhod</string>
+    <string name="search_from_label">From</string>
+    <string name="search_from_placeholder">Select departure station</string>
+    <string name="search_to_label">To</string>
+    <string name="search_to_placeholder">Select destination station</string>
+    <string name="cd_swap_stations">Swap departure and destination</string>
+    <string name="chip_today">Today</string>
+    <string name="chip_tomorrow">Tomorrow</string>
+    <string name="chip_pick_date">Date</string>
+    <string name="chip_time_prefix">From %1$s</string>
+    <string name="action_search">Search</string>
+    <string name="search_my_location">My location</string>
+    <string name="search_same_station_error">Departure and destination must be different.</string>
+    <string name="search_loading_timetable">Loading offline timetable…</string>
+    <string name="search_timetable_error">Could not load timetable: %1$s</string>
+    <string name="search_retry">Retry</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- Station Picker -->
+    <string name="picker_from_title">Departure station</string>
+    <string name="picker_to_title">Destination station</string>
+    <string name="picker_search_hint">Search stations (e.g. Kranj, Šentvid)…</string>
+    <string name="picker_no_matches">No matching stations</string>
+    <string name="cd_clear_query">Clear search</string>
+    <string name="cd_toggle_favourite_station">Toggle favourite station</string>
+    <string name="picker_my_location_subtitle">Uses stops within 1 km walking distance</string>
+
+    <!-- Favourites & Recents -->
+    <string name="section_favourites">Favourites</string>
+    <string name="section_recents">Recent searches</string>
+    <string name="favourite_next_departure">Next: %1$s (%2$s)</string>
+    <string name="favourite_no_departure_soon">No departures soon</string>
+    <string name="cd_delete_item">Remove</string>
+    <string name="action_save_route">Save route</string>
+    <string name="action_route_saved">Saved</string>
+
+    <!-- Results -->
+    <string name="results_route_header">%1$s → %2$s</string>
+    <string name="results_direct">Direct</string>
+    <string name="results_earlier">Earlier</string>
+    <string name="results_later">Later</string>
+    <string name="results_empty_title">No connections in this time window</string>
+    <string name="results_empty_suggestion">Try a later time or another day.</string>
+    <string name="results_try_tomorrow">Try tomorrow</string>
+    <string name="results_duration_minutes">%1$d min</string>
+    <string name="results_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="results_next_day_badge">+1 d</string>
+    <string name="cd_walk_included">Includes walking</string>
+    <string name="cd_toggle_favourite_route">Toggle favourite route</string>
+
+    <!-- Trip Detail -->
+    <string name="detail_title">Trip details</string>
+    <string name="detail_direction">→ %1$s</string>
+    <string name="detail_transfer_wait">Transfer: %1$d min</string>
+    <string name="detail_walk_leg">Walk %1$d min (%2$d m)</string>
+    <string name="detail_walk_leg_short">Walk (%1$d m)</string>
+    <string name="detail_show_stops">Show intermediate stops</string>
+    <string name="detail_hide_stops">Hide intermediate stops</string>
+    <string name="action_remind_me">Remind me</string>
+    <string name="action_share">Share</string>
+    <string name="share_chooser_title">Share trip</string>
+    <string name="share_header">%1$s → %2$s (%3$s)</string>
+    <string name="share_ride_line">%1$s (%2$s): %3$s %4$s → %5$s %6$s</string>
+    <string name="share_walk_line">Walk %1$d min (%2$d m): %3$s → %4$s</string>
+
+    <!-- Freshness & Update Banners -->
+    <string name="freshness_expired">This timetable has expired (valid until %1$s). Please update to avoid wrong times.</string>
+    <string name="banner_schema_too_new">A new app version is required for the latest timetable.</string>
+    <string name="banner_app_update">New Odhod version %1$s is available.</string>
+    <string name="action_download_update">Download</string>
+    <string name="action_dismiss">Dismiss</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_general">Appearance &amp; language</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_sl">Slovenščina</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_section_routing">Routing preferences</string>
+    <string name="settings_max_transfers">Maximum transfers: %1$d</string>
+    <string name="settings_min_transfer">Minimum transfer time: %1$d min</string>
+    <string name="settings_max_walk">Max walking distance per transfer: %1$d m</string>
+    <string name="settings_same_station_note">Same-station transfers are always allowed.</string>
+
+    <string name="settings_section_timetable">Timetable data</string>
+    <string name="settings_timetable_info">Timetable from %1$s (feed %2$s)</string>
+    <string name="settings_timetable_validity">Valid %1$s – %2$s</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_checking_updates">Checking for updates…</string>
+    <string name="settings_update_up_to_date">Timetable is up to date.</string>
+    <string name="settings_update_success">Timetable updated to feed %1$s.</string>
+    <string name="settings_update_retry_later">Could not complete update; existing timetable kept.</string>
+    <string name="settings_update_schema_new">A new app version is required to load the latest timetable.</string>
+
+    <string name="settings_section_reminders">Reminders</string>
+    <string name="settings_reminders_none">No scheduled reminders.</string>
+    <string name="settings_reminders_cancel">Cancel</string>
+    <string name="settings_reminders_inexact_note">May be a few minutes late</string>
+
+    <!-- About -->
+    <string name="settings_section_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_unofficial">Odhod is not an official Arriva app.</string>
+    <string name="about_data_attribution">Data source: DUJPP (nap.si), licensed CC BY-SA 4.0</string>
+    <string name="about_map_attribution">Map tiles: © OpenStreetMap contributors, OpenFreeMap</string>
+    <string name="about_privacy">Everything stays on your phone: no accounts, no analytics, no tracking.</string>
+    <string name="about_ticket_prices_link">Check ticket prices on arriva.si</string>
+
+    <!-- Nearby & Map (Phase 5) -->
+    <string name="nearby_title">Nearby</string>
+    <string name="nearby_tab_list">List</string>
+    <string name="nearby_tab_map">Map</string>
+    <string name="nearby_permission_title">Location access</string>
+    <string name="nearby_permission_rationale">Odhod uses your location only while the app is open to find the closest bus stops offline. Your location never leaves your phone.</string>
+    <string name="nearby_permission_grant">Allow location</string>
+    <string name="nearby_locating">Finding your location…</string>
+    <string name="nearby_no_location">Could not determine location. Ensure location services are enabled.</string>
+    <string name="nearby_no_stations">No Arriva stations found nearby.</string>
+    <string name="nearby_distance_walk">%1$d m · %2$d min walk</string>
+    <string name="nearby_from_here">From here</string>
+    <string name="nearby_to_here">To here</string>
+    <string name="nearby_map_offline">Map tiles need an internet connection. The nearby list works fully offline.</string>
+    <string name="nearby_map_attribution">© OpenStreetMap contributors, OpenFreeMap</string>
+    <string name="nearby_refresh">Refresh location</string>
+
+    <!-- Reminders (Phase 5) -->
+    <string name="reminder_dialog_title">Departure reminder</string>
+    <string name="reminder_exact_denied_title">Exact alarms disabled</string>
+    <string name="reminder_exact_denied_body">Without exact alarm permission, the reminder may be a few minutes late. You can enable exact alarms in system settings or schedule an inexact reminder.</string>
+    <string name="reminder_open_exact_settings">Open settings</string>
+    <string name="reminder_use_inexact">Schedule anyway (may be a few minutes late)</string>
+    <string name="reminder_scheduled_exact">Reminder set for %1$s.</string>
+    <string name="reminder_scheduled_inexact">Reminder set for ~%1$s (may be a few minutes late).</string>
+    <string name="reminder_notification_channel_name">Departure reminders</string>
+    <string name="reminder_notification_channel_desc">Alerts before your scheduled bus departs</string>
+    <string name="reminder_notification_title">Bus %1$s departs at %2$s</string>
+    <string name="reminder_notification_body">%1$s → %2$s</string>
+    <string name="reminder_invalidated_title">Timetable changed</string>
+    <string name="reminder_invalidated_body">Your scheduled bus %1$s (%2$s → %3$s at %4$s) is no longer in the updated timetable.</string>
+    <string name="reminder_past_error">This departure is already too soon or in the past.</string>
+
+    <!-- Widget (Phase 5) -->
+    <string name="widget_description">Next 3 offline departures for a favourite route</string>
+    <string name="widget_config_title">Choose favourite route</string>
+    <string name="widget_no_favourites">No favourite routes yet. Star a route in Odhod first.</string>
+    <string name="widget_open_app">Open Odhod</string>
+    <string name="widget_updated_at">updated %1$s</string>
+    <string name="widget_no_departures">No upcoming departures</string>
+
+    <!-- Plurals -->
+    <plurals name="transfers_count">
+        <item quantity="one">%d transfer</item>
+        <item quantity="other">%d transfers</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="stops_count">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+    <plurals name="freshness_stale_7d">
+        <item quantity="one">Timetable is %d day old.</item>
+        <item quantity="other">Timetable is %d days old.</item>
+    </plurals>
+    <plurals name="freshness_stale_14d">
+        <item quantity="one">Timetable is %d day old. Connect to the internet to check for updates.</item>
+        <item quantity="other">Timetable is %d days old. Connect to the internet to check for updates.</item>
+    </plurals>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d minute before departure</item>
+        <item quantity="other">%d minutes before departure</item>
+    </plurals>
+</resources>

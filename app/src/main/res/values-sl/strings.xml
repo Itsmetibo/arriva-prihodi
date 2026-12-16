@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Odhod</string>
+
+    <!-- Navigation -->
+    <string name="nav_search">Iskanje</string>
+    <string name="nav_nearby">Blizu</string>
+    <string name="nav_settings">Nastavitve</string>
+    <string name="cd_navigate_back">Nazaj</string>
+
+    <!-- Home / Search -->
+    <string name="search_title">Odhod</string>
+    <string name="search_from_label">Od</string>
+    <string name="search_from_placeholder">Izberite odhodno postajo</string>
+    <string name="search_to_label">Do</string>
+    <string name="search_to_placeholder">Izberite ciljno postajo</string>
+    <string name="cd_swap_stations">Zamenjaj odhod in cilj</string>
+    <string name="chip_today">Danes</string>
+    <string name="chip_tomorrow">Jutri</string>
+    <string name="chip_pick_date">Datum</string>
+    <string name="chip_time_prefix">Od %1$s</string>
+    <string name="action_search">Išči</string>
+    <string name="search_my_location">Moja lokacija</string>
+    <string name="search_same_station_error">Odhod in cilj ne smeta biti enaka.</string>
+    <string name="search_loading_timetable">Nalagam vozni red…</string>
+    <string name="search_timetable_error">Voznega reda ni bilo mogoče naložiti: %1$s</string>
+    <string name="search_retry">Poskusi znova</string>
+    <string name="dialog_ok">V redu</string>
+    <string name="dialog_cancel">Prekliči</string>
+
+    <!-- Station Picker -->
+    <string name="picker_from_title">Odhodna postaja</string>
+    <string name="picker_to_title">Ciljna postaja</string>
+    <string name="picker_search_hint">Išči postaje (npr. Kranj, Šentvid)…</string>
+    <string name="picker_no_matches">Ni ujemajočih se postaj</string>
+    <string name="cd_clear_query">Počisti iskanje</string>
+    <string name="cd_toggle_favourite_station">Dodaj ali odstrani priljubljeno postajo</string>
+    <string name="picker_my_location_subtitle">Uporabi postaje do 1 km hoje</string>
+
+    <!-- Favourites & Recents -->
+    <string name="section_favourites">Priljubljene</string>
+    <string name="section_recents">Zadnja iskanja</string>
+    <string name="favourite_next_departure">Naslednji: %1$s (%2$s)</string>
+    <string name="favourite_no_departure_soon">Ni skorajšnjih odhodov</string>
+    <string name="cd_delete_item">Odstrani</string>
+    <string name="action_save_route">Shrani pot</string>
+    <string name="action_route_saved">Shranjeno</string>
+
+    <!-- Results -->
+    <string name="results_route_header">%1$s → %2$s</string>
+    <string name="results_direct">Neposredno</string>
+    <string name="results_earlier">Prej</string>
+    <string name="results_later">Kasneje</string>
+    <string name="results_empty_title">Ni povezav v tem časovnem oknu</string>
+    <string name="results_empty_suggestion">Poskusite kasneje ali drug dan.</string>
+    <string name="results_try_tomorrow">Poskusi jutri</string>
+    <string name="results_duration_minutes">%1$d min</string>
+    <string name="results_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="results_next_day_badge">+1 dan</string>
+    <string name="cd_walk_included">Vključuje hojo</string>
+    <string name="cd_toggle_favourite_route">Dodaj ali odstrani priljubljeno pot</string>
+
+    <!-- Trip Detail -->
+    <string name="detail_title">Podrobnosti vožnje</string>
+    <string name="detail_direction">smer %1$s</string>
+    <string name="detail_transfer_wait">Prestop: %1$d min</string>
+    <string name="detail_walk_leg">Peš %1$d min (%2$d m)</string>
+    <string name="detail_walk_leg_short">Peš (%1$d m)</string>
+    <string name="detail_show_stops">Prikaži vmesna postajališča</string>
+    <string name="detail_hide_stops">Skrij vmesna postajališča</string>
+    <string name="action_remind_me">Opomni me</string>
+    <string name="action_share">Deli</string>
+    <string name="share_chooser_title">Deli potovanje</string>
+    <string name="share_header">%1$s → %2$s (%3$s)</string>
+    <string name="share_ride_line">%1$s (smer %2$s): %3$s %4$s → %5$s %6$s</string>
+    <string name="share_walk_line">Peš %1$d min (%2$d m): %3$s → %4$s</string>
+
+    <!-- Freshness & Update Banners -->
+    <string name="freshness_expired">Vozni red je potekel (veljal je do %1$s). Posodobite ga, da se izognete napačnim uram.</string>
+    <string name="banner_schema_too_new">Na voljo je nova različica aplikacije.</string>
+    <string name="banner_app_update">Na voljo je nova različica aplikacije Odhod (%1$s).</string>
+    <string name="action_download_update">Prenesi</string>
+    <string name="action_dismiss">Zapri</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Nastavitve</string>
+    <string name="settings_section_general">Videz in jezik</string>
+    <string name="settings_language">Jezik</string>
+    <string name="settings_language_system">Sistemski</string>
+    <string name="settings_language_sl">Slovenščina</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistemska</string>
+    <string name="settings_theme_light">Svetla</string>
+    <string name="settings_theme_dark">Temna</string>
+
+    <string name="settings_section_routing">Iskanje povezav</string>
+    <string name="settings_max_transfers">Največ prestopov: %1$d</string>
+    <string name="settings_min_transfer">Najkrajši čas prestopa: %1$d min</string>
+    <string name="settings_max_walk">Največja razdalja hoje pri prestopu: %1$d m</string>
+    <string name="settings_same_station_note">Prestopi na isti postaji so vedno dovoljeni.</string>
+
+    <string name="settings_section_timetable">Vozni red</string>
+    <string name="settings_timetable_info">Vozni red z dne %1$s (feed %2$s)</string>
+    <string name="settings_timetable_validity">Veljavnost %1$s – %2$s</string>
+    <string name="settings_check_updates">Preveri posodobitve</string>
+    <string name="settings_checking_updates">Preverjam posodobitve…</string>
+    <string name="settings_update_up_to_date">Vozni red je posodobljen.</string>
+    <string name="settings_update_success">Vozni red posodobljen na %1$s.</string>
+    <string name="settings_update_retry_later">Posodobitev ni uspela; obstoječi vozni red ostaja.</string>
+    <string name="settings_update_schema_new">Na voljo je nova različica aplikacije.</string>
+
+    <string name="settings_section_reminders">Opomniki</string>
+    <string name="settings_reminders_none">Ni nastavljenih opomnikov.</string>
+    <string name="settings_reminders_cancel">Prekliči</string>
+    <string name="settings_reminders_inexact_note">Lahko zamudi nekaj minut</string>
+
+    <!-- About -->
+    <string name="settings_section_about">O aplikaciji</string>
+    <string name="about_version">Različica %1$s</string>
+    <string name="about_unofficial">Odhod ni uradna aplikacija družbe Arriva.</string>
+    <string name="about_data_attribution">Vir podatkov: DUJPP (nap.si), licenca CC BY-SA 4.0</string>
+    <string name="about_map_attribution">Zemljevid: © OpenStreetMap contributors, OpenFreeMap</string>
+    <string name="about_privacy">Vsi podatki ostanejo na vašem telefonu: brez računa, brez analitike in brez sledenja.</string>
+    <string name="about_ticket_prices_link">Cene vozovnic na arriva.si</string>
+
+    <!-- Nearby & Map (Phase 5) -->
+    <string name="nearby_title">Blizu</string>
+    <string name="nearby_tab_list">Seznam</string>
+    <string name="nearby_tab_map">Zemljevid</string>
+    <string name="nearby_permission_title">Dostop do lokacije</string>
+    <string name="nearby_permission_rationale">Odhod uporablja lokacijo le med uporabo aplikacije za prikaz najbližjih postaj brez povezave. Lokacija nikoli ne zapusti telefona.</string>
+    <string name="nearby_permission_grant">Dovoli lokacijo</string>
+    <string name="nearby_locating">Iščem vašo lokacijo…</string>
+    <string name="nearby_no_location">Lokacije ni mogoče določiti. Preverite, ali je lokacija vklopljena.</string>
+    <string name="nearby_no_stations">V bližini ni postaj Arriva.</string>
+    <string name="nearby_distance_walk">%1$d m · %2$d min hoje</string>
+    <string name="nearby_from_here">Od tu</string>
+    <string name="nearby_to_here">Do tu</string>
+    <string name="nearby_map_offline">Zemljevid potrebuje internetno povezavo. Seznam bližnjih postaj deluje popolnoma brez povezave.</string>
+    <string name="nearby_map_attribution">© OpenStreetMap contributors, OpenFreeMap</string>
+    <string name="nearby_refresh">Osveži lokacijo</string>
+
+    <!-- Reminders (Phase 5) -->
+    <string name="reminder_dialog_title">Opomnik za odhod</string>
+    <string name="reminder_exact_denied_title">Natančni alarmi niso dovoljeni</string>
+    <string name="reminder_exact_denied_body">Brez dovoljenja za natančne alarme lahko opomnik zamudi nekaj minut. Dovoljenje lahko vklopite v nastavitvah ali uporabite nenatančni opomnik.</string>
+    <string name="reminder_open_exact_settings">Odpri nastavitve</string>
+    <string name="reminder_use_inexact">Nastavi vseeno (lahko zamudi nekaj minut)</string>
+    <string name="reminder_scheduled_exact">Opomnik nastavljen za %1$s.</string>
+    <string name="reminder_scheduled_inexact">Opomnik nastavljen okoli %1$s (lahko zamudi nekaj minut).</string>
+    <string name="reminder_notification_channel_name">Opomniki za odhode</string>
+    <string name="reminder_notification_channel_desc">Obvestila pred odhodom izbranega avtobusa</string>
+    <string name="reminder_notification_title">Avtobus %1$s odpelje ob %2$s</string>
+    <string name="reminder_notification_body">%1$s → %2$s</string>
+    <string name="reminder_invalidated_title">Vozni red se je spremenil</string>
+    <string name="reminder_invalidated_body">Vaš avtobus %1$s (%2$s → %3$s ob %4$s) v novem voznem redu ne obstaja več.</string>
+    <string name="reminder_past_error">Ta odhod je že preblizu ali v preteklosti.</string>
+
+    <!-- Widget (Phase 5) -->
+    <string name="widget_description">Naslednji 3 odhodi za priljubljeno pot (brez povezave)</string>
+    <string name="widget_config_title">Izberite priljubljeno pot</string>
+    <string name="widget_no_favourites">Še nimate priljubljenih poti. Najprej označite pot z zvezdico v aplikaciji Odhod.</string>
+    <string name="widget_open_app">Odpri Odhod</string>
+    <string name="widget_updated_at">posodobljeno %1$s</string>
+    <string name="widget_no_departures">Ni prihajajočih odhodov</string>
+
+    <!-- Plurals (full Slovenian 4-way: one / two / few / other) -->
+    <plurals name="transfers_count">
+        <item quantity="one">%d prestop</item>
+        <item quantity="two">%d prestopa</item>
+        <item quantity="few">%d prestopi</item>
+        <item quantity="other">%d prestopov</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%d minuta</item>
+        <item quantity="two">%d minuti</item>
+        <item quantity="few">%d minute</item>
+        <item quantity="other">%d minut</item>
+    </plurals>
+    <plurals name="stops_count">
+        <item quantity="one">%d postajališče</item>
+        <item quantity="two">%d postajališči</item>
+        <item quantity="few">%d postajališča</item>
+        <item quantity="other">%d postajališč</item>
+    </plurals>
+    <plurals name="freshness_stale_7d">
+        <item quantity="one">Vozni red je star %d dan.</item>
+        <item quantity="two">Vozni red je star %d dni.</item>
+        <item quantity="few">Vozni red je star %d dni.</item>
+        <item quantity="other">Vozni red je star %d dni.</item>
+    </plurals>
+    <plurals name="freshness_stale_14d">
+        <item quantity="one">Vozni red je star %d dan. Povežite se s spletom za posodobitev.</item>
+        <item quantity="two">Vozni red je star %d dni. Povežite se s spletom za posodobitev.</item>
+        <item quantity="few">Vozni red je star %d dni. Povežite se s spletom za posodobitev.</item>
+        <item quantity="other">Vozni red je star %d dni. Povežite se s spletom za posodobitev.</item>
+    </plurals>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d minuta pred odhodom</item>
+        <item quantity="two">%d minuti pred odhodom</item>
+        <item quantity="few">%d minute pred odhodom</item>
+        <item quantity="other">%d minut pred odhodom</item>
+    </plurals>
+</resources>

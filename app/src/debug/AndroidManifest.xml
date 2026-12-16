@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Debug-only network security config allows localhost/10.0.2.2 HTTP for Check 8 testing.
+         Completely absent from release builds. -->
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:replace="android:usesCleartextTraffic"
+        android:usesCleartextTraffic="false" />
+</manifest>
