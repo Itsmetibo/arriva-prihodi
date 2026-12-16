@@ -1,0 +1,44 @@
+# Local configuration & secrets (NEVER commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Downloaded GTFS archives, caches & generated databases
+*.zip
+/data-cache/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.db.gz
+
+# Gradle
+.gradle/
+**/build/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android / Kotlin build outputs
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.hprof
+.cxx/
+.kotlin/
+.navigation/
+captures/
+local_output/
+
+# IDE (Android Studio / IntelliJ)
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+Desktop.ini
