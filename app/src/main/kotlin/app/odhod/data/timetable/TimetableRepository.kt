@@ -135,7 +135,12 @@ class TimetableRepository(
             null,
             SQLiteDatabase.OPEN_READONLY,
         )
-        val graph = TimetableGraph.load(AndroidSqliteTimetableSource(db))
+        val graph = try {
+            TimetableGraph.load(AndroidSqliteTimetableSource(db))
+        } catch (t: Throwable) {
+            runCatching { db.close() }
+            throw t
+        }
         val engine = RaptorEngine(graph)
         openDb = db
         val ready = TimetableLoadState.Ready(

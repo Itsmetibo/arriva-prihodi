@@ -82,6 +82,7 @@ android {
 
     androidResources {
         noCompress += listOf("bin")
+        localeFilters += listOf("en", "sl")
     }
 
     packaging {

@@ -80,6 +80,10 @@ class TimetableGraph internal constructor(
     val footpathSeconds: IntArray,
     val footpathSameStation: BooleanArray,
 ) {
+    private val stationsByPopularity: IntArray = (0 until stationCount)
+        .sortedWith(compareBy({ -stationWeeklyDepartures[it] }, { stationNames[it] }))
+        .toIntArray()
+
     fun isServiceActive(serviceIdx: Int, date: LocalDate): Boolean =
         ServiceCalendarBitset.isActive(
             startEpochDay = serviceStartEpochDay[serviceIdx],
@@ -149,15 +153,34 @@ class TimetableGraph internal constructor(
         recentStationIds.forEachIndexed { idx, id -> recentRank.putIfAbsent(id, idx) }
 
         if (foldedQuery.isEmpty()) {
-            val indices = (0 until stationCount).sortedWith(
-                compareBy<Int>(
-                    { if (stationIds[it] in favouriteStationIds) 0 else 1 },
-                    { recentRank[stationIds[it]] ?: Int.MAX_VALUE },
-                    { -stationWeeklyDepartures[it] },
-                    { stationNames[it] },
-                )
-            )
-            return indices.take(limit).map { stationInfoAt(it) }
+            val out = ArrayList<StationInfo>(limit)
+            val seen = HashSet<Int>(limit * 2)
+            // 1. Favourite stations first (ordered by popularity)
+            if (favouriteStationIds.isNotEmpty()) {
+                for (idx in stationsByPopularity) {
+                    val id = stationIds[idx]
+                    if (id in favouriteStationIds && seen.add(idx)) {
+                        out.add(stationInfoAt(idx))
+                        if (out.size >= limit) return out
+                    }
+                }
+            }
+            // 2. Recent stations next (in recency order)
+            for (id in recentStationIds) {
+                val idx = stationIdToIdx[id] ?: continue
+                if (seen.add(idx)) {
+                    out.add(stationInfoAt(idx))
+                    if (out.size >= limit) return out
+                }
+            }
+            // 3. Top popular stations
+            for (idx in stationsByPopularity) {
+                if (seen.add(idx)) {
+                    out.add(stationInfoAt(idx))
+                    if (out.size >= limit) return out
+                }
+            }
+            return out
         }
 
         val tokens = foldedQuery.split(' ').filter { it.isNotEmpty() }

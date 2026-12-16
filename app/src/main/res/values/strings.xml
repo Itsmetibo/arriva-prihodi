@@ -21,6 +21,8 @@
     <string name="chip_time_prefix">From %1$s</string>
     <string name="action_search">Search</string>
     <string name="search_my_location">My location</string>
+    <string name="search_locating_my_location">Finding your location…</string>
+    <string name="search_location_unavailable">Could not get your location. Check location permission and GPS.</string>
     <string name="search_same_station_error">Departure and destination must be different.</string>
     <string name="search_loading_timetable">Loading offline timetable…</string>
     <string name="search_timetable_error">Could not load timetable: %1$s</string>
@@ -107,6 +109,7 @@
     <string name="settings_checking_updates">Checking for updates…</string>
     <string name="settings_update_up_to_date">Timetable is up to date.</string>
     <string name="settings_update_success">Timetable updated to feed %1$s.</string>
+    <string name="settings_update_offline">No internet connection; your existing timetable keeps working offline.</string>
     <string name="settings_update_retry_later">Could not complete update; existing timetable kept.</string>
     <string name="settings_update_schema_new">A new app version is required to load the latest timetable.</string>
 
@@ -131,15 +134,20 @@
     <string name="nearby_permission_title">Location access</string>
     <string name="nearby_permission_rationale">Odhod uses your location only while the app is open to find the closest bus stops offline. Your location never leaves your phone.</string>
     <string name="nearby_permission_grant">Allow location</string>
+    <string name="nearby_permission_denied">Location permission denied. Enable it in app settings to see nearby stops.</string>
+    <string name="nearby_open_settings">App settings</string>
     <string name="nearby_locating">Finding your location…</string>
     <string name="nearby_no_location">Could not determine location. Ensure location services are enabled.</string>
     <string name="nearby_no_stations">No Arriva stations found nearby.</string>
     <string name="nearby_distance_walk">%1$d m · %2$d min walk</string>
+    <string name="nearby_next_departures">Next departures</string>
+    <string name="nearby_no_departures_soon">No departures in the next 3 hours</string>
     <string name="nearby_from_here">From here</string>
     <string name="nearby_to_here">To here</string>
     <string name="nearby_map_offline">Map tiles need an internet connection. The nearby list works fully offline.</string>
     <string name="nearby_map_attribution">© OpenStreetMap contributors, OpenFreeMap</string>
     <string name="nearby_refresh">Refresh location</string>
+    <string name="cd_center_my_location">Center on my location</string>
 
     <!-- Reminders (Phase 5) -->
     <string name="reminder_dialog_title">Departure reminder</string>
@@ -156,6 +164,9 @@
     <string name="reminder_invalidated_title">Timetable changed</string>
     <string name="reminder_invalidated_body">Your scheduled bus %1$s (%2$s → %3$s at %4$s) is no longer in the updated timetable.</string>
     <string name="reminder_past_error">This departure is already too soon or in the past.</string>
+    <string name="reminder_notifications_denied">Notification permission is needed to alert you before departure.</string>
+    <string name="settings_reminder_row_title">%1$s · %2$s → %3$s</string>
+    <string name="settings_reminder_row_subtitle">Departs %1$s · Alert at %2$s</string>
 
     <!-- Widget (Phase 5) -->
     <string name="widget_description">Next 3 offline departures for a favourite route</string>

@@ -22,9 +22,13 @@
 -keep @androidx.room.Entity class *
 -dontwarn androidx.room.paging.**
 
-# MapLibre native callbacks
+# MapLibre native callbacks & GeoJSON
 -keep class org.maplibre.android.** { *; }
+-keep class org.maplibre.geojson.** { *; }
 -dontwarn org.maplibre.**
+
+# Glance widget
+-keep class app.odhod.widget.** { *; }
 
 # OkHttp optional platform classes
 -dontwarn okhttp3.**
