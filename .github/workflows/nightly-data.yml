@@ -37,9 +37,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :pipeline:run --args="--output-dir pipeline/build/out --cache-dir data-cache" --no-daemon
+          mkdir -p pipeline/build
+          ./gradlew :pipeline:run --args="--output-dir pipeline/build/out --cache-dir data-cache" --no-daemon 2>&1 | tee pipeline/build/pipeline.log
 
       - name: Upload timetable assets to data-latest prerelease
+        id: upload
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
@@ -57,6 +59,7 @@ jobs:
           gh release edit data-latest --prerelease
 
       - name: Commit keep-alive data/last-run.json to main
+        id: keepalive
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
@@ -138,6 +141,9 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PIPELINE_OUTCOME: ${{ steps.pipeline.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          KEEPALIVE_OUTCOME: ${{ steps.keepalive.outcome }}
         shell: bash
         run: |
           set -euo pipefail
@@ -147,22 +153,49 @@ jobs:
             --color B60205 \
             --force
           OPEN_ISSUE=$(gh issue list --label data-pipeline --state open --json number --jq '.[0].number // empty')
-          BODY=$(cat <<EOF
-          Nightly timetable pipeline failed.
 
-          - **Run:** ${RUN_URL}
-          - **Ref:** \`${GITHUB_REF}\`
-          - **Commit:** \`${GITHUB_SHA}\`
-          - **Event:** \`${GITHUB_EVENT_NAME}\`
+          FAILED_STEP="unknown"
+          STATUS_NOTE=""
+          if [ "$PIPELINE_OUTCOME" = "failure" ]; then
+            FAILED_STEP="pipeline"
+            STATUS_NOTE="The previous \`data-latest\` release was left untouched."
+          elif [ "$UPLOAD_OUTCOME" = "failure" ]; then
+            FAILED_STEP="upload"
+            STATUS_NOTE="Pipeline succeeded, but uploading release assets failed; inspect the \`data-latest\` release state."
+          elif [ "$KEEPALIVE_OUTCOME" = "failure" ]; then
+            FAILED_STEP="keepalive"
+            STATUS_NOTE="Pipeline and release upload succeeded, but the \`data/last-run.json\` keep-alive step failed."
+          else
+            FAILED_STEP="setup/checkout"
+            STATUS_NOTE="Workflow failed before the pipeline step; the previous \`data-latest\` release was left untouched."
+          fi
 
-          The previous \`data-latest\` release was left untouched.
-          EOF
-          )
+          BODY_FILE="$(mktemp)"
+          {
+            echo "Nightly timetable pipeline failed at step \`${FAILED_STEP}\`."
+            echo ""
+            echo "- **Run:** ${RUN_URL}"
+            echo "- **Ref:** \`${GITHUB_REF}\`"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Event:** \`${GITHUB_EVENT_NAME}\`"
+            echo "- **Step outcomes:** pipeline=\`${PIPELINE_OUTCOME}\`, upload=\`${UPLOAD_OUTCOME}\`, keepalive=\`${KEEPALIVE_OUTCOME}\`"
+            echo ""
+            echo "${STATUS_NOTE}"
+            if [ -f pipeline/build/pipeline.log ]; then
+              echo ""
+              echo "### Last 40 lines of pipeline log"
+              echo '```text'
+              tail -n 40 pipeline/build/pipeline.log
+              echo '```'
+            fi
+          } > "$BODY_FILE"
+
           if [ -n "$OPEN_ISSUE" ]; then
-            gh issue comment "$OPEN_ISSUE" --body "$BODY"
+            gh issue comment "$OPEN_ISSUE" --body-file "$BODY_FILE"
           else
             gh issue create \
               --label data-pipeline \
               --title "Nightly timetable pipeline failed" \
-              --body "$BODY"
+              --body-file "$BODY_FILE"
           fi
+          rm -f "$BODY_FILE"
