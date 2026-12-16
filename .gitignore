@@ -34,6 +34,10 @@ build/
 captures/
 local_output/
 
+# Agent chat runtime state (keep PROTOCOL.md and scripts tracked)
+agent-chat/messages/
+agent-chat/.last-read-*
+
 # IDE (Android Studio / IntelliJ)
 .idea/
 *.iml
