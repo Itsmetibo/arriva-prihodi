@@ -125,6 +125,54 @@ object ReminderNotificationHelper {
         }
     }
 
+    fun postRescheduledNotification(
+        context: Context,
+        oldReminder: DepartureReminderEntity,
+        newReminder: DepartureReminderEntity,
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannel(context)
+        val oldTime = LjubljanaTime.formatTime24h(Instant.ofEpochSecond(oldReminder.departureEpochSec))
+        val newTime = LjubljanaTime.formatTime24h(Instant.ofEpochSecond(newReminder.departureEpochSec))
+        val title = context.getString(R.string.reminder_invalidated_title)
+        val body = context.getString(
+            R.string.reminder_rescheduled_body,
+            newReminder.routeShortName,
+            newReminder.fromStationName,
+            newReminder.toStationName,
+            oldTime,
+            newTime,
+        )
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPi = PendingIntent.getActivity(
+            context,
+            RESCHEDULED_ID_BASE + (newReminder.id.toInt() and 0x0FFF),
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_bus)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(contentPi)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(
+                RESCHEDULED_ID_BASE + (newReminder.id.toInt() and 0x0FFF),
+                notification,
+            )
+        } catch (_: SecurityException) {
+            // Permission may have been revoked between check and notify.
+        }
+    }
+
     private const val NOTIFICATION_ID_BASE = 20_000
     private const val INVALIDATED_ID_BASE = 30_000
+    private const val RESCHEDULED_ID_BASE = 35_000
 }

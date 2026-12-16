@@ -116,7 +116,7 @@
     <string name="settings_section_reminders">Reminders</string>
     <string name="settings_reminders_none">No scheduled reminders.</string>
     <string name="settings_reminders_cancel">Cancel</string>
-    <string name="settings_reminders_inexact_note">May be a few minutes late</string>
+    <string name="settings_reminders_inexact_note">May come up to 10 minutes early</string>
 
     <!-- About -->
     <string name="settings_section_about">About</string>
@@ -152,17 +152,18 @@
     <!-- Reminders (Phase 5) -->
     <string name="reminder_dialog_title">Departure reminder</string>
     <string name="reminder_exact_denied_title">Exact alarms disabled</string>
-    <string name="reminder_exact_denied_body">Without exact alarm permission, the reminder may be a few minutes late. You can enable exact alarms in system settings or schedule an inexact reminder.</string>
+    <string name="reminder_exact_denied_body">Without exact alarm permission, the reminder may come up to 10 minutes early (and may be delayed in deep Doze). You can enable exact alarms in system settings or schedule an inexact reminder.</string>
     <string name="reminder_open_exact_settings">Open settings</string>
-    <string name="reminder_use_inexact">Schedule anyway (may be a few minutes late)</string>
+    <string name="reminder_use_inexact">Schedule anyway (up to 10 min early)</string>
     <string name="reminder_scheduled_exact">Reminder set for %1$s.</string>
-    <string name="reminder_scheduled_inexact">Reminder set for ~%1$s (may be a few minutes late).</string>
+    <string name="reminder_scheduled_inexact">Reminder set for ~%1$s (may come up to 10 minutes early).</string>
     <string name="reminder_notification_channel_name">Departure reminders</string>
     <string name="reminder_notification_channel_desc">Alerts before your scheduled bus departs</string>
     <string name="reminder_notification_title">Bus %1$s departs at %2$s</string>
     <string name="reminder_notification_body">%1$s → %2$s</string>
     <string name="reminder_invalidated_title">Timetable changed</string>
     <string name="reminder_invalidated_body">Your scheduled bus %1$s (%2$s → %3$s at %4$s) is no longer in the updated timetable.</string>
+    <string name="reminder_rescheduled_body">Your bus %1$s (%2$s → %3$s) moved from %4$s to %5$s. Your reminder was updated.</string>
     <string name="reminder_past_error">This departure is already too soon or in the past.</string>
     <string name="reminder_notifications_denied">Notification permission is needed to alert you before departure.</string>
     <string name="settings_reminder_row_title">%1$s · %2$s → %3$s</string>

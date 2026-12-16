@@ -134,6 +134,44 @@ class TimetableGraph internal constructor(
     }
 
     /**
+     * Returns the scheduled departure instant of [tripId] on [serviceDate] at [stopId]
+     * (or at the trip's first stop when [stopId] is blank), or `null` if the trip does not exist,
+     * does not run on [serviceDate], or no longer departs from [stopId].
+     */
+    fun tripDepartureAtStop(
+        tripId: String,
+        serviceDate: LocalDate,
+        stopId: String = "",
+    ): Instant? {
+        for (t in 0 until tripCount) {
+            if (tripIds[t] != tripId) continue
+            if (!isServiceActive(tripServiceIdx[t], serviceDate)) return null
+            val patIdx = tripPatternIdx[t]
+            val patStart = patternStopOffsets[patIdx]
+            val patEnd = patternStopOffsets[patIdx + 1]
+            val patStopCount = patEnd - patStart
+            if (patStopCount < 2) return null
+
+            val seq = if (stopId.isBlank()) {
+                0
+            } else {
+                var found = -1
+                for (i in 0 until (patStopCount - 1)) {
+                    if (stopIds[patternStops[patStart + i]] == stopId) {
+                        found = i
+                        break
+                    }
+                }
+                if (found < 0) return null
+                found
+            }
+            val depRaw = depSeconds[tripTimeOffsets[t] + seq]
+            return LjubljanaTime.serviceDayStart(serviceDate).plusSeconds(depRaw.toLong())
+        }
+        return null
+    }
+
+    /**
      * Offline diacritic-insensitive station autocomplete (< 50 ms).
      *
      * Matches prefixes and words/substrings inside station names; ranks by:

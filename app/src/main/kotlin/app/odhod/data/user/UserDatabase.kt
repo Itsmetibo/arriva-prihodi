@@ -15,7 +15,7 @@ import androidx.room.RoomDatabase
         DepartureReminderEntity::class,
         WidgetConfigEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class UserDatabase : RoomDatabase() {

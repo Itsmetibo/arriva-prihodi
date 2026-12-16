@@ -17,7 +17,10 @@ interface AlarmBackend {
     fun cancelAlarm(reminderId: Long)
 }
 
-class AndroidAlarmBackend(private val context: Context) : AlarmBackend {
+class AndroidAlarmBackend(
+    private val context: Context,
+    private val clock: Clock = Clock.systemUTC(),
+) : AlarmBackend {
     private val alarmManager: AlarmManager?
         get() = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
 
@@ -37,7 +40,11 @@ class AndroidAlarmBackend(private val context: Context) : AlarmBackend {
                 // Fall back safely to inexact if exact permission was revoked concurrently.
             }
         }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.triggerEpochMs, pi)
+        // Phase 5 S2: place the 10-minute inexact window *before* the requested trigger time so
+        // reminders arrive up to 10 minutes early instead of after the bus has departed
+        // (note: deep Doze may still defer non-idle alarms until the next maintenance window).
+        val windowStartMs = maxOf(clock.millis(), reminder.triggerEpochMs - INEXACT_WINDOW_MS)
+        am.setWindow(AlarmManager.RTC_WAKEUP, windowStartMs, INEXACT_WINDOW_MS, pi)
     }
 
     override fun cancelAlarm(reminderId: Long) {
@@ -71,7 +78,11 @@ class AndroidAlarmBackend(private val context: Context) : AlarmBackend {
         )
     }
 
-    private fun requestCodeFor(reminderId: Long): Int = 40_000 + (reminderId.toInt() and 0x7FFF)
+    internal fun requestCodeFor(reminderId: Long): Int = reminderId.toInt()
+
+    companion object {
+        const val INEXACT_WINDOW_MS: Long = 10 * 60 * 1000L
+    }
 }
 
 sealed interface ScheduleReminderResult {
@@ -116,6 +127,8 @@ class ReminderScheduler(
             triggerEpochMs = triggerEpochMs,
             leadMinutes = leadMinutes,
             isInexact = !canExact,
+            boardingStopId = firstRide.fromStopId,
+            boardingDepartureEpochSec = firstRide.departure.epochSecond,
         )
         val assignedId = reminderDao.insert(draft)
         val saved = draft.copy(id = assignedId)
@@ -135,7 +148,12 @@ class ReminderScheduler(
             if (reminder.triggerEpochMs <= nowMs) {
                 reminderDao.deleteById(reminder.id)
             } else {
-                alarmBackend.scheduleAlarm(reminder, exact = canExact)
+                val updated = if (reminder.isInexact != !canExact) {
+                    reminder.copy(isInexact = !canExact).also { reminderDao.insert(it) }
+                } else {
+                    reminder
+                }
+                alarmBackend.scheduleAlarm(updated, exact = canExact)
             }
         }
     }

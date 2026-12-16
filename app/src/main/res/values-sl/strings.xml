@@ -116,7 +116,7 @@
     <string name="settings_section_reminders">Opomniki</string>
     <string name="settings_reminders_none">Ni nastavljenih opomnikov.</string>
     <string name="settings_reminders_cancel">Prekliči</string>
-    <string name="settings_reminders_inexact_note">Lahko zamudi nekaj minut</string>
+    <string name="settings_reminders_inexact_note">Lahko pride do 10 minut prej</string>
 
     <!-- About -->
     <string name="settings_section_about">O aplikaciji</string>
@@ -152,17 +152,18 @@
     <!-- Reminders -->
     <string name="reminder_dialog_title">Opomnik za odhod</string>
     <string name="reminder_exact_denied_title">Natančni alarmi niso dovoljeni</string>
-    <string name="reminder_exact_denied_body">Brez dovoljenja za natančne alarme lahko opomnik zamudi nekaj minut. Dovoljenje lahko vklopiš v nastavitvah ali uporabiš nenatančni opomnik.</string>
+    <string name="reminder_exact_denied_body">Brez dovoljenja za natančne alarme lahko opomnik pride do 10 minut prej (v globokem spanju naprave pa z zamudo). Dovoljenje lahko vklopiš v nastavitvah ali uporabiš nenatančni opomnik.</string>
     <string name="reminder_open_exact_settings">Odpri nastavitve</string>
-    <string name="reminder_use_inexact">Nastavi vseeno (lahko zamudi nekaj minut)</string>
+    <string name="reminder_use_inexact">Nastavi vseeno (do 10 min prej)</string>
     <string name="reminder_scheduled_exact">Opomnik nastavljen za %1$s.</string>
-    <string name="reminder_scheduled_inexact">Opomnik nastavljen okoli %1$s (lahko zamudi nekaj minut).</string>
+    <string name="reminder_scheduled_inexact">Opomnik nastavljen okoli %1$s (lahko pride do 10 minut prej).</string>
     <string name="reminder_notification_channel_name">Opomniki za odhode</string>
     <string name="reminder_notification_channel_desc">Obvestila pred odhodom izbranega avtobusa</string>
     <string name="reminder_notification_title">Avtobus %1$s odpelje ob %2$s</string>
     <string name="reminder_notification_body">%1$s → %2$s</string>
     <string name="reminder_invalidated_title">Vozni red se je spremenil</string>
     <string name="reminder_invalidated_body">Tvoj avtobus %1$s (%2$s → %3$s ob %4$s) v novem voznem redu ne obstaja več.</string>
+    <string name="reminder_rescheduled_body">Tvoj avtobus %1$s (%2$s → %3$s) se je premaknil s %4$s na %5$s. Opomnik je bil posodobljen.</string>
     <string name="reminder_past_error">Ta odhod je že preblizu ali v preteklosti.</string>
     <string name="reminder_notifications_denied">Za opomnik pred odhodom je potrebno dovoljenje za obvestila.</string>
     <string name="settings_reminder_row_title">%1$s · %2$s → %3$s</string>

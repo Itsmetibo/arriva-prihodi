@@ -788,4 +788,23 @@ class RaptorEngineTest {
         assertEquals("01:00", LjubljanaTime.formatTime24h(keepDirect[0].departure))
         assertEquals("05:04", LjubljanaTime.formatTime24h(keepDirect[0].arrival))
     }
+
+    @Test
+    fun `tripDepartureAtStop resolves exact Ljubljana departure and rejects missing or inactive trips`() {
+        val b = InMemoryTimetableBuilder()
+        b.station(1, "A"); b.station(2, "B"); b.station(3, "C")
+        b.stop("SA", 1); b.stop("SB", 2); b.stop("SC", 3)
+        b.route("R1", "A6330")
+        b.service("DEC17") { it == LocalDate.of(2026, 12, 17) }
+        b.pattern(1, "R1", listOf("SA", "SB", "SC"))
+        b.trip("T1", 1, "DEC17", "04:25:00", "04:40:00", "05:04:00")
+
+        val graph = b.build()
+        val dec17 = LocalDate.of(2026, 12, 17)
+        val depB = graph.tripDepartureAtStop("T1", dec17, "SB")
+        assertEquals("2026-12-17T04:40:00+01:00", LjubljanaTime.formatIsoOffset(depB!!))
+        assertEquals(null, graph.tripDepartureAtStop("T1", LocalDate.of(2026, 12, 18), "SB"))
+        assertEquals(null, graph.tripDepartureAtStop("T1", dec17, "SC")) // terminal stop cannot be boarded
+        assertEquals(null, graph.tripDepartureAtStop("T_MISSING", dec17, "SA"))
+    }
 }

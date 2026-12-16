@@ -48,6 +48,8 @@ data class DepartureReminderEntity(
     val triggerEpochMs: Long,
     val leadMinutes: Int,
     val isInexact: Boolean,
+    val boardingStopId: String = "",
+    val boardingDepartureEpochSec: Long = departureEpochSec,
 )
 
 @Entity(tableName = "widget_config")

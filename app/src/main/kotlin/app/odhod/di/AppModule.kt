@@ -129,11 +129,14 @@ object AppModule {
                 val revalidator = ReminderRevalidator(
                     reminderDao = reminderDao,
                     alarmBackend = alarmBackend,
-                    isTripActive = { tripId, serviceDate ->
-                        ready.graph.hasTripActiveOn(tripId, serviceDate)
+                    resolveTripDeparture = { tripId, serviceDate, boardingStopId ->
+                        ready.graph.tripDepartureAtStop(tripId, serviceDate, boardingStopId)
                     },
                     onReminderInvalidated = { reminder ->
                         ReminderNotificationHelper.postInvalidatedNotification(context, reminder)
+                    },
+                    onReminderRescheduled = { oldReminder, newReminder ->
+                        ReminderNotificationHelper.postRescheduledNotification(context, oldReminder, newReminder)
                     },
                 )
                 runCatching { revalidator.revalidate() }

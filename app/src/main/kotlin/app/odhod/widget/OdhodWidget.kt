@@ -58,6 +58,7 @@ data class WidgetDepartureRow(
     val depTime: String,
     val routeShortName: String,
     val transfers: Int,
+    val isNextDay: Boolean = false,
 )
 
 data class WidgetSnapshot(
@@ -199,12 +200,14 @@ class OdhodWidget : GlanceAppWidget() {
                 options = options,
             ).take(3)
 
+            val today = LjubljanaTime.localDateOf(now)
             val rows = journeys.map { j ->
                 val firstRide = j.legs.filterIsInstance<JourneyLeg.Ride>().firstOrNull()
                 WidgetDepartureRow(
                     depTime = LjubljanaTime.formatTime24h(j.departure),
                     routeShortName = firstRide?.route?.shortName.orEmpty(),
                     transfers = j.transfers,
+                    isNextDay = LjubljanaTime.localDateOf(j.departure).isAfter(today),
                 )
             }
             return WidgetSnapshot(
@@ -291,6 +294,13 @@ private fun OdhodWidgetContent(
                         text = row.depTime,
                         style = TextStyle(color = onSurfaceColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                     )
+                    if (row.isNextDay) {
+                        Spacer(modifier = GlanceModifier.width(4.dp))
+                        Text(
+                            text = context.getString(R.string.results_next_day_badge),
+                            style = TextStyle(color = primaryColor, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                        )
+                    }
                     Spacer(modifier = GlanceModifier.width(8.dp))
                     if (row.routeShortName.isNotBlank()) {
                         Text(
