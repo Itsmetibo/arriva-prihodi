@@ -1,5 +1,6 @@
 package app.odhod.data.user
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -58,4 +59,12 @@ data class WidgetConfigEntity(
     val favouriteRouteId: Long,
     val fromStationName: String,
     val toStationName: String,
+    /** Widget look: SYSTEM, LIGHT, DARK or BLACK. */
+    @ColumnInfo(defaultValue = "SYSTEM") val look: String = "SYSTEM",
+    /** Background opacity: 100, 75, 50 or 0 (see-through). */
+    @ColumnInfo(defaultValue = "100") val bgAlphaPercent: Int = 100,
+    @ColumnInfo(defaultValue = "0") val accentIndex: Int = 0,
+    @ColumnInfo(defaultValue = "0") val largeText: Boolean = false,
+    /** Show the favourite route in the opposite direction (to → from). */
+    @ColumnInfo(defaultValue = "0") val reversed: Boolean = false,
 )

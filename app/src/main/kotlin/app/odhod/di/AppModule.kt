@@ -52,7 +52,9 @@ object AppModule {
     @Singleton
     fun provideUserDatabase(@ApplicationContext context: Context): UserDatabase =
         Room.databaseBuilder(context, UserDatabase::class.java, UserDatabase.DB_NAME)
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            .addMigrations(UserDatabase.MIGRATION_2_3)
+            // Only a downgrade (installing an older APK over a newer one) may reset user data.
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
 
     @Provides
