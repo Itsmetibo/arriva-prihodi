@@ -12,7 +12,7 @@ plugins {
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
     if (keystorePropsFile.isFile) {
-        keystorePropsFile.inputStream().use { load(it) }
+        keystorePropsFile.reader(Charsets.UTF_8).use { load(it) }
     }
 }
 

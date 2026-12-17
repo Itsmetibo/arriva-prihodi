@@ -55,7 +55,10 @@ function ConvertFrom-SecureStringPlain {
 
 function Escape-JavaPropertyValue {
     param([Parameter(Mandatory)][string]$Value)
-    return $Value.Replace("\", "\\").Replace("`r", "").Replace("`n", "")
+    $escaped = $Value.Replace("\", "\\").Replace("`t", "\t").Replace("`r", "").Replace("`n", "")
+    # Java Properties.load strips unescaped leading spaces/tabs from property values.
+    $escaped = [regex]::Replace($escaped, '^ +', { param($m) ('\ ' * $m.Value.Length) })
+    return $escaped
 }
 
 $keytool = Find-Keytool
@@ -82,6 +85,11 @@ try {
     }
     if ($pass1 -cne $pass2) {
         throw "Passwords do not match. Aborting."
+    }
+    # keytool's PKCS12 keystores reject non-ASCII passwords ("Password is not ASCII"), so fail early
+    # with a clear message instead of a keytool stack trace.
+    if ($pass1 -cmatch '[^\x20-\x7E]') {
+        throw "Use only plain ASCII characters in the password (a-z, A-Z, 0-9, spaces and punctuation; no accented letters or tabs). keytool cannot use other characters."
     }
 
     # Pass password via child environment variable so it never appears in process arguments.
