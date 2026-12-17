@@ -77,7 +77,7 @@ fun OdhodApp(
 
     ReportDrawnWhen { timetableState is TimetableLoadState.Ready }
 
-    OdhodTheme(themeMode = settings.themeMode) {
+    OdhodTheme(themeMode = settings.themeMode, useWallpaperColors = settings.useWallpaperColors) {
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
@@ -278,6 +278,7 @@ fun OdhodApp(
                         manualUpdateState = manualUpdateState,
                         reminders = reminders,
                         onSetThemeMode = viewModel::setThemeMode,
+                        onSetUseWallpaperColors = viewModel::setUseWallpaperColors,
                         onSetMaxTransfers = viewModel::setMaxTransfers,
                         onSetMinTransferMinutes = viewModel::setMinTransferMinutes,
                         onSetMaxWalkMeters = viewModel::setMaxWalkMeters,

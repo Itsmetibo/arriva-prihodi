@@ -653,6 +653,10 @@ class OdhodViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
+    fun setUseWallpaperColors(value: Boolean) {
+        viewModelScope.launch { settingsRepository.setUseWallpaperColors(value) }
+    }
+
     fun setMaxTransfers(value: Int) {
         viewModelScope.launch { settingsRepository.setMaxTransfers(value) }
     }

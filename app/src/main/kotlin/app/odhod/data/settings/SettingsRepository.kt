@@ -16,10 +16,11 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "odhod_settings")
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK, BLACK }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val useWallpaperColors: Boolean = true,
     val maxTransfers: Int = 3,
     val minTransferMinutes: Int = 3,
     val maxWalkMeters: Int = 400,
@@ -59,6 +60,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val USE_WALLPAPER_COLORS = booleanPreferencesKey("use_wallpaper_colors")
         val MAX_TRANSFERS = intPreferencesKey("max_transfers")
         val MIN_TRANSFER_MIN = intPreferencesKey("min_transfer_min")
         val MAX_WALK_METERS = intPreferencesKey("max_walk_meters")
@@ -75,6 +77,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
         val theme = runCatching { ThemeMode.valueOf(themeStr) }.getOrDefault(ThemeMode.SYSTEM)
         AppSettings(
             themeMode = theme,
+            useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: true,
             maxTransfers = (prefs[Keys.MAX_TRANSFERS] ?: 3).coerceIn(0, 4),
             minTransferMinutes = (prefs[Keys.MIN_TRANSFER_MIN] ?: 3).coerceIn(1, 10),
             maxWalkMeters = (prefs[Keys.MAX_WALK_METERS] ?: 400).coerceIn(200, 1000),
@@ -91,6 +94,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setUseWallpaperColors(value: Boolean) {
+        dataStore.edit { it[Keys.USE_WALLPAPER_COLORS] = value }
     }
 
     suspend fun setMaxTransfers(value: Int) {

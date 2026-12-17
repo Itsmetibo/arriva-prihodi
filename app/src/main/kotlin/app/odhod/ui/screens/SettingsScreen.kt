@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.os.Build
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -60,6 +62,7 @@ fun SettingsScreen(
     manualUpdateState: ManualUpdateUiState,
     reminders: List<DepartureReminderEntity>,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetUseWallpaperColors: (Boolean) -> Unit,
     onSetMaxTransfers: (Int) -> Unit,
     onSetMinTransferMinutes: (Int) -> Unit,
     onSetMaxWalkMeters: (Int) -> Unit,
@@ -137,11 +140,34 @@ fun SettingsScreen(
                                 ThemeMode.SYSTEM to R.string.settings_theme_system,
                                 ThemeMode.LIGHT to R.string.settings_theme_light,
                                 ThemeMode.DARK to R.string.settings_theme_dark,
+                                ThemeMode.BLACK to R.string.settings_theme_black,
                             ).forEach { (mode, labelRes) ->
                                 FilterChip(
                                     selected = settings.themeMode == mode,
                                     onClick = { onSetThemeMode(mode) },
                                     label = { Text(text = stringResource(labelRes)) },
+                                )
+                            }
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_wallpaper_colors),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_wallpaper_colors_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = settings.useWallpaperColors,
+                                    onCheckedChange = onSetUseWallpaperColors,
                                 )
                             }
                         }

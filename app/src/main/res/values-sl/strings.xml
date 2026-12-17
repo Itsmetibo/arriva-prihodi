@@ -95,6 +95,9 @@
     <string name="settings_theme_system">Sistemska</string>
     <string name="settings_theme_light">Svetla</string>
     <string name="settings_theme_dark">Temna</string>
+    <string name="settings_theme_black">Črna</string>
+    <string name="settings_wallpaper_colors">Barve ozadja</string>
+    <string name="settings_wallpaper_colors_hint">Barve aplikacije prilagodi ozadju telefona</string>
 
     <string name="settings_section_routing">Iskanje povezav</string>
     <string name="settings_max_transfers">Največ prestopov: %1$d</string>
