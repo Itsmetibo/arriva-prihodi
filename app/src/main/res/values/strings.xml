@@ -189,6 +189,7 @@
     <string name="widget_look_system">Follow phone</string>
     <string name="widget_look_light">Light</string>
     <string name="widget_look_dark">Dark</string>
+    <string name="widget_look_glass">Glass</string>
     <string name="widget_look_black">Black</string>
     <string name="widget_section_background">Background</string>
     <string name="widget_bg_filled">Filled</string>

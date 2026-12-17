@@ -265,8 +265,14 @@ private fun OdhodWidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(argb(palette.bg))
-            .cornerRadius(16.dp)
+            .then(
+                when (palette.glass) {
+                    GlassBackground.DARK -> GlanceModifier.background(ImageProvider(R.drawable.widget_glass_dark))
+                    GlassBackground.LIGHT -> GlanceModifier.background(ImageProvider(R.drawable.widget_glass_light))
+                    null -> GlanceModifier.background(argb(palette.bg))
+                },
+            )
+            .cornerRadius(if (palette.glass != null) 22.dp else 16.dp)
             .clickable(actionStartActivity(openIntent))
             .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp),
         verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,

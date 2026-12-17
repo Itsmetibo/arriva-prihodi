@@ -102,7 +102,7 @@ class OdhodWidgetConfigActivity : AppCompatActivity() {
                 var favourites by remember { mutableStateOf<List<FavouriteRouteEntity>?>(null) }
                 var existing by remember { mutableStateOf<WidgetConfigEntity?>(null) }
                 var selectedFavId by remember { mutableStateOf<Long?>(null) }
-                var style by remember { mutableStateOf(WidgetStyle()) }
+                var style by remember { mutableStateOf(WidgetStyle(look = WidgetLook.GLASS)) } // Glass is the default for new widgets
                 val scope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
@@ -243,6 +243,7 @@ private fun StylePicker(style: WidgetStyle, onChange: (WidgetStyle) -> Unit) {
         SectionTitle(R.string.widget_section_look)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
+                WidgetLook.GLASS to R.string.widget_look_glass,
                 WidgetLook.SYSTEM to R.string.widget_look_system,
                 WidgetLook.LIGHT to R.string.widget_look_light,
                 WidgetLook.DARK to R.string.widget_look_dark,
@@ -256,22 +257,25 @@ private fun StylePicker(style: WidgetStyle, onChange: (WidgetStyle) -> Unit) {
             }
         }
 
-        SectionTitle(R.string.widget_section_background)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WIDGET_BG_ALPHAS.forEach { alpha ->
-                FilterChip(
-                    selected = style.bgAlphaPercent == alpha,
-                    onClick = { onChange(style.copy(bgAlphaPercent = alpha)) },
-                    label = {
-                        Text(
-                            text = when (alpha) {
-                                100 -> stringResource(R.string.widget_bg_filled)
-                                0 -> stringResource(R.string.widget_bg_clear)
-                                else -> stringResource(R.string.widget_bg_percent, alpha)
-                            },
-                        )
-                    },
-                )
+        // Glass has its own fixed translucency, so the background choice applies to the solid looks only.
+        if (style.look != WidgetLook.GLASS) {
+            SectionTitle(R.string.widget_section_background)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WIDGET_BG_ALPHAS.forEach { alpha ->
+                    FilterChip(
+                        selected = style.bgAlphaPercent == alpha,
+                        onClick = { onChange(style.copy(bgAlphaPercent = alpha)) },
+                        label = {
+                            Text(
+                                text = when (alpha) {
+                                    100 -> stringResource(R.string.widget_bg_filled)
+                                    0 -> stringResource(R.string.widget_bg_clear)
+                                    else -> stringResource(R.string.widget_bg_percent, alpha)
+                                },
+                            )
+                        },
+                    )
+                }
             }
         }
 
@@ -343,8 +347,21 @@ private fun WidgetPreview(from: String, to: String, style: WidgetStyle) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(palette.bg.toInt()))
+                    .clip(RoundedCornerShape(if (palette.glass != null) 22.dp else 16.dp))
+                    .then(
+                        when (palette.glass) {
+                            // Mirrors res/drawable/widget_glass_dark.xml and widget_glass_light.xml.
+                            GlassBackground.DARK -> Modifier
+                                .background(Color(0x8C121520))
+                                .background(Brush.verticalGradient(0f to Color(0x24FFFFFF), 0.5f to Color.Transparent))
+                                .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(22.dp))
+                            GlassBackground.LIGHT -> Modifier
+                                .background(Color(0x99FFFFFF))
+                                .background(Brush.verticalGradient(0f to Color(0x80FFFFFF), 0.5f to Color.Transparent))
+                                .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(22.dp))
+                            null -> Modifier.background(Color(palette.bg.toInt()))
+                        },
+                    )
                     .padding(12.dp),
             ) {
                 Text(

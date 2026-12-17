@@ -56,6 +56,35 @@ class WidgetStyleTest {
         }
     }
 
+    @Test
+    fun glassDark_usesWhiteTextOnDarkGlass() {
+        val p = resolvePalette(WidgetStyle(look = WidgetLook.GLASS), systemDark = true)
+        assertEquals(GlassBackground.DARK, p.glass)
+        assertEquals(0xFFFFFFFF, p.text)
+        assertTrue((p.muted ushr 24) < 0xFF)
+    }
+
+    @Test
+    fun glassLight_usesDarkTextOnLightGlass() {
+        val p = resolvePalette(WidgetStyle(look = WidgetLook.GLASS), systemDark = false)
+        assertEquals(GlassBackground.LIGHT, p.glass)
+        assertTrue(((p.text shr 16) and 0xFF) < 0x40)
+    }
+
+    @Test
+    fun glass_ignoresTheBackgroundChoice() {
+        val filled = resolvePalette(WidgetStyle(look = WidgetLook.GLASS, bgAlphaPercent = 100), systemDark = true)
+        val clear = resolvePalette(WidgetStyle(look = WidgetLook.GLASS, bgAlphaPercent = 0), systemDark = true)
+        assertEquals(filled, clear)
+    }
+
+    @Test
+    fun solidLooks_haveNoGlassBackground() {
+        WidgetLook.entries.filter { it != WidgetLook.GLASS }.forEach { look ->
+            assertEquals(null, resolvePalette(WidgetStyle(look = look), systemDark = true).glass)
+        }
+    }
+
     private fun hueOf(argb: Long): Float {
         val r = ((argb shr 16) and 0xFF) / 255f
         val g = ((argb shr 8) and 0xFF) / 255f

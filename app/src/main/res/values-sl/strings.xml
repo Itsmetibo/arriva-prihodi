@@ -191,6 +191,7 @@
     <string name="widget_look_system">Kot telefon</string>
     <string name="widget_look_light">Svetel</string>
     <string name="widget_look_dark">Temen</string>
+    <string name="widget_look_glass">Steklo</string>
     <string name="widget_look_black">Črn</string>
     <string name="widget_section_background">Ozadje</string>
     <string name="widget_bg_filled">Polno</string>

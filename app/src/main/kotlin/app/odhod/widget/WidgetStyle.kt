@@ -3,7 +3,14 @@ package app.odhod.widget
 import app.odhod.data.user.WidgetConfigEntity
 import kotlin.math.roundToInt
 
-enum class WidgetLook { SYSTEM, LIGHT, DARK, BLACK }
+/** GLASS: a see-through tinted panel that follows the phone's light/dark mode. */
+enum class WidgetLook { GLASS, SYSTEM, LIGHT, DARK, BLACK }
+
+/**
+ * Which glass panel drawable the widget uses. Android cannot blur the wallpaper behind a widget,
+ * so "glass" is a tint with a hairline edge and a soft top sheen, not a real blur.
+ */
+enum class GlassBackground { DARK, LIGHT }
 
 data class WidgetStyle(
     val look: WidgetLook = WidgetLook.SYSTEM,
@@ -32,6 +39,8 @@ data class WidgetPalette(
     val muted: Long,
     val accent: Long,
     val chipBg: Long,
+    /** Non-null for the Glass look: draw this panel instead of the flat [bg] colour. */
+    val glass: GlassBackground? = null,
 )
 
 fun WidgetConfigEntity.style(): WidgetStyle = WidgetStyle(
@@ -42,6 +51,7 @@ fun WidgetConfigEntity.style(): WidgetStyle = WidgetStyle(
 )
 
 fun resolvePalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
+    if (style.look == WidgetLook.GLASS) return glassPalette(style, systemDark)
     val look = when (style.look) {
         WidgetLook.SYSTEM -> if (systemDark) WidgetLook.DARK else WidgetLook.LIGHT
         else -> style.look
@@ -68,6 +78,29 @@ fun resolvePalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
                 chipBg = blend(baseAccent, 0xFF000000 or bgRgb, 0.70f),
             )
         }
+    }
+}
+
+private fun glassPalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
+    val baseAccent = WIDGET_ACCENTS.getOrElse(style.accentIndex) { WIDGET_ACCENTS[0] }
+    return if (systemDark) {
+        WidgetPalette(
+            bg = 0x00000000,
+            text = 0xFFFFFFFF,
+            muted = 0xCCFFFFFF,
+            accent = blend(baseAccent, 0xFFFFFFFF, 0.60f),
+            chipBg = 0x33FFFFFF,
+            glass = GlassBackground.DARK,
+        )
+    } else {
+        WidgetPalette(
+            bg = 0x00000000,
+            text = 0xFF14161C,
+            muted = 0xFF3F4555,
+            accent = darkenForLightBg(baseAccent),
+            chipBg = (0xCC000000) or (blend(baseAccent, 0xFFFFFFFF, 0.80f) and 0xFFFFFF),
+            glass = GlassBackground.LIGHT,
+        )
     }
 }
 
