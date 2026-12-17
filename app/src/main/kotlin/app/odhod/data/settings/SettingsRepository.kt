@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.odhod.core.model.RoutingOptions
+import app.odhod.util.SEARCH_OFFSET_CHOICES
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK, BLACK }
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useWallpaperColors: Boolean = true,
+    /** "Search from" offset in minutes (0, 5, 10 or 15). */
+    val searchOffsetMinutes: Int = 0,
     val maxTransfers: Int = 3,
     val minTransferMinutes: Int = 3,
     val maxWalkMeters: Int = 400,
@@ -61,6 +64,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val USE_WALLPAPER_COLORS = booleanPreferencesKey("use_wallpaper_colors")
+        val SEARCH_OFFSET_MIN = intPreferencesKey("search_offset_min")
         val MAX_TRANSFERS = intPreferencesKey("max_transfers")
         val MIN_TRANSFER_MIN = intPreferencesKey("min_transfer_min")
         val MAX_WALK_METERS = intPreferencesKey("max_walk_meters")
@@ -78,6 +82,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
         AppSettings(
             themeMode = theme,
             useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: true,
+            searchOffsetMinutes = (prefs[Keys.SEARCH_OFFSET_MIN] ?: 0).takeIf { it in SEARCH_OFFSET_CHOICES } ?: 0,
             maxTransfers = (prefs[Keys.MAX_TRANSFERS] ?: 3).coerceIn(0, 4),
             minTransferMinutes = (prefs[Keys.MIN_TRANSFER_MIN] ?: 3).coerceIn(1, 10),
             maxWalkMeters = (prefs[Keys.MAX_WALK_METERS] ?: 400).coerceIn(200, 1000),
@@ -98,6 +103,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
 
     suspend fun setUseWallpaperColors(value: Boolean) {
         dataStore.edit { it[Keys.USE_WALLPAPER_COLORS] = value }
+    }
+
+    suspend fun setSearchOffsetMinutes(value: Int) {
+        dataStore.edit { it[Keys.SEARCH_OFFSET_MIN] = if (value in SEARCH_OFFSET_CHOICES) value else 0 }
     }
 
     suspend fun setMaxTransfers(value: Int) {

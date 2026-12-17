@@ -39,6 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import app.odhod.util.minutesUntil
+import java.time.Instant
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +73,13 @@ fun ResultsScreen(
     val dateLabel = OdhodDateTimeFormatter.formatShortDate(windowDate, locale)
     val startTimeLabel = OdhodDateTimeFormatter.formatTime24h(state.windowStart)
     val listState = rememberLazyListState()
+    // Ticks every 20 s so the "in N min" countdowns stay current while the list is open.
+    val now by produceState(initialValue = Instant.now()) {
+        while (true) {
+            delay(20_000)
+            value = Instant.now()
+        }
+    }
     LaunchedEffect(state.windowStart, state.fromLabel, state.toLabel, state.isLoading) {
         if (!state.isLoading) {
             listState.scrollToItem(0)
@@ -171,6 +183,7 @@ fun ResultsScreen(
                     items(state.journeys) { journey ->
                         JourneyResultCard(
                             journey = journey,
+                            now = now,
                             onClick = { onJourneyClick(journey) },
                         )
                     }
@@ -195,8 +208,10 @@ fun ResultsScreen(
 @Composable
 private fun JourneyResultCard(
     journey: Journey,
+    now: Instant,
     onClick: () -> Unit,
 ) {
+    val countdownMinutes = minutesUntil(now, journey.departure)
     val depStr = OdhodDateTimeFormatter.formatTime24h(journey.departure)
     val arrStr = OdhodDateTimeFormatter.formatTime24h(journey.arrival)
     val depDate = LjubljanaTime.localDateOf(journey.departure)
@@ -257,6 +272,19 @@ private fun JourneyResultCard(
                             )
                         }
                     }
+                }
+                if (countdownMinutes != null) {
+                    Text(
+                        text = if (countdownMinutes == 0) {
+                            stringResource(R.string.departs_now)
+                        } else {
+                            pluralStringResource(R.plurals.departs_in_minutes, countdownMinutes, countdownMinutes)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("countdown"),
+                    )
                 }
                 Text(
                     text = durationText,

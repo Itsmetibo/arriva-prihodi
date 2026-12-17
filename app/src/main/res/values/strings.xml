@@ -98,6 +98,13 @@
     <string name="settings_theme_black">Black</string>
     <string name="settings_wallpaper_colors">Wallpaper colours</string>
     <string name="settings_wallpaper_colors_hint">Match the app\'s colours to your wallpaper</string>
+    <string name="settings_search_from">Search from</string>
+    <string name="settings_search_from_now">Now</string>
+    <string name="departs_now">now</string>
+    <plurals name="departs_in_minutes">
+        <item quantity="one">in %d min</item>
+        <item quantity="other">in %d min</item>
+    </plurals>
 
     <string name="settings_section_routing">Routing preferences</string>
     <string name="settings_max_transfers">Maximum transfers: %1$d</string>

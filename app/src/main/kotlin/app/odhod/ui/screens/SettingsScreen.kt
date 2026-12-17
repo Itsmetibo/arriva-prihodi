@@ -36,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import app.odhod.BuildConfig
+import app.odhod.util.SEARCH_OFFSET_CHOICES
 import app.odhod.R
 import app.odhod.config.ExternalLinks
 import app.odhod.core.model.LjubljanaTime
@@ -66,6 +68,7 @@ fun SettingsScreen(
     onSetMaxTransfers: (Int) -> Unit,
     onSetMinTransferMinutes: (Int) -> Unit,
     onSetMaxWalkMeters: (Int) -> Unit,
+    onSetSearchOffsetMinutes: (Int) -> Unit,
     onCheckUpdatesNow: () -> Unit,
     onCancelReminder: (Long) -> Unit,
 ) {
@@ -214,6 +217,28 @@ fun SettingsScreen(
                             valueRange = 200f..1000f,
                             steps = 15,
                         )
+                        HorizontalDivider()
+                        Text(
+                            text = stringResource(R.string.settings_search_from),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SEARCH_OFFSET_CHOICES.forEach { minutes ->
+                                FilterChip(
+                                    selected = settings.searchOffsetMinutes == minutes,
+                                    onClick = { onSetSearchOffsetMinutes(minutes) },
+                                    label = {
+                                        Text(
+                                            text = if (minutes == 0) {
+                                                stringResource(R.string.settings_search_from_now)
+                                            } else {
+                                                pluralStringResource(R.plurals.departs_in_minutes, minutes, minutes)
+                                            },
+                                        )
+                                    },
+                                )
+                            }
+                        }
                         Text(
                             text = stringResource(R.string.settings_same_station_note),
                             style = MaterialTheme.typography.bodySmall,

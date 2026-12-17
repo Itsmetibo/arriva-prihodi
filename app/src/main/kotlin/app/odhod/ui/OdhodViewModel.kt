@@ -37,8 +37,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import app.odhod.util.searchStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -79,6 +82,8 @@ data class SearchUiState(
     val selectedDate: LocalDate = LjubljanaTime.today(),
     val selectedTime: LocalTime = LjubljanaTime.toLjubljanaZonedDateTime(Instant.now()).toLocalTime().withSecond(0).withNano(0),
     val sameStationError: Boolean = false,
+    /** True once the user picked a time by hand; the "Search from" default no longer overrides it. */
+    val timeChosenByUser: Boolean = false,
 )
 
 data class ResultsUiState(
@@ -315,7 +320,7 @@ class OdhodViewModel @Inject constructor(
     }
 
     fun selectTime(time: LocalTime) {
-        _searchState.update { it.copy(selectedTime = time) }
+        _searchState.update { it.copy(selectedTime = time, timeChosenByUser = true) }
     }
 
     fun canRunSearch(): Boolean {
@@ -353,7 +358,7 @@ class OdhodViewModel @Inject constructor(
         val ready = timetableState.value as? TimetableLoadState.Ready ?: return
         val from = ready.graph.stationInfoByName(fromName) ?: return
         val to = ready.graph.stationInfoByName(toName) ?: return
-        val now = Instant.now()
+        val now = searchStart(Instant.now(), settings.value.searchOffsetMinutes)
         val zdt = LjubljanaTime.toLjubljanaZonedDateTime(now)
         _searchState.update {
             it.copy(
@@ -671,5 +676,25 @@ class OdhodViewModel @Inject constructor(
 
     fun dismissAppUpdate(tag: String) {
         viewModelScope.launch { settingsRepository.dismissAppRelease(tag) }
+    }
+
+    fun setSearchOffsetMinutes(value: Int) {
+        viewModelScope.launch { settingsRepository.setSearchOffsetMinutes(value) }
+    }
+
+    init {
+        // Apply the "Search from" offset to the search form's default time until the user picks a time.
+        viewModelScope.launch {
+            settingsRepository.settingsFlow.map { it.searchOffsetMinutes }.distinctUntilChanged().collect { offset ->
+                val start = LjubljanaTime.toLjubljanaZonedDateTime(searchStart(Instant.now(), offset))
+                _searchState.update {
+                    if (it.timeChosenByUser) {
+                        it
+                    } else {
+                        it.copy(selectedDate = start.toLocalDate(), selectedTime = start.toLocalTime().withSecond(0).withNano(0))
+                    }
+                }
+            }
+        }
     }
 }

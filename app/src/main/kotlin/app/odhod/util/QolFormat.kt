@@ -1,8 +1,5 @@
 package app.odhod.util
 
-import app.odhod.core.model.Journey
-import app.odhod.core.model.JourneyLeg
-import app.odhod.core.model.LjubljanaTime
 import java.time.Duration
 import java.time.Instant
 
@@ -22,19 +19,3 @@ fun minutesUntil(now: Instant, departure: Instant): Int? {
 /** Default search start: now plus the user's "Search from" offset (unknown offsets count as 0). */
 fun searchStart(now: Instant, offsetMinutes: Int): Instant =
     now.plus(Duration.ofMinutes((if (offsetMinutes in SEARCH_OFFSET_CHOICES) offsetMinutes else 0).toLong()))
-
-/** Plain-text journey summary for sharing. Uses only timetable facts (times, route names, stations). */
-fun journeyShareText(
-    journey: Journey,
-    from: String,
-    to: String,
-    directLabel: String,
-    transfersLabel: (Int) -> String,
-): String {
-    val routes = journey.legs.filterIsInstance<JourneyLeg.Ride>()
-        .joinToString(", ") { it.route.shortName.ifBlank { it.route.longName } }
-    val dep = LjubljanaTime.formatTime24h(journey.departure)
-    val arr = LjubljanaTime.formatTime24h(journey.arrival)
-    val changes = if (journey.transfers == 0) directLabel else transfersLabel(journey.transfers)
-    return "$dep → $arr · $routes · $from → $to · $changes"
-}

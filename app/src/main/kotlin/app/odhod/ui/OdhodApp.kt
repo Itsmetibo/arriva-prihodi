@@ -279,6 +279,7 @@ fun OdhodApp(
                         reminders = reminders,
                         onSetThemeMode = viewModel::setThemeMode,
                         onSetUseWallpaperColors = viewModel::setUseWallpaperColors,
+                        onSetSearchOffsetMinutes = viewModel::setSearchOffsetMinutes,
                         onSetMaxTransfers = viewModel::setMaxTransfers,
                         onSetMinTransferMinutes = viewModel::setMinTransferMinutes,
                         onSetMaxWalkMeters = viewModel::setMaxWalkMeters,
