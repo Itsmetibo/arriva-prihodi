@@ -83,7 +83,6 @@ androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
-haze-materials = { module = "dev.chrisbanes.haze:haze-materials", version.ref = "haze" }
 
 # Testing
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junitBom" }

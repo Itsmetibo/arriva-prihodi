@@ -38,14 +38,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import app.odhod.ui.theme.GlassCard
+import app.odhod.ui.components.GlassSegmented
+import app.odhod.ui.components.LargeTitle
+import app.odhod.ui.components.LocalChromePadding
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -125,20 +125,21 @@ fun NearbyScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(text = stringResource(R.string.nearby_title)) },
-            actions = {
-                if (hasLocationPermission) {
-                    IconButton(onClick = onRefreshNearby, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.nearby_refresh),
-                        )
-                    }
+    Column(modifier = Modifier.fillMaxSize().padding(top = LocalChromePadding.current.calculateTopPadding())) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LargeTitle(text = stringResource(R.string.nearby_title), modifier = Modifier.weight(1f))
+            if (hasLocationPermission) {
+                IconButton(onClick = onRefreshNearby, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.nearby_refresh),
+                    )
                 }
-            },
-        )
+            }
+        }
 
         if (!hasLocationPermission) {
             Box(
@@ -147,7 +148,7 @@ fun NearbyScreen(
                     .padding(16.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -216,18 +217,12 @@ fun NearbyScreen(
             return
         }
 
-        PrimaryTabRow(selectedTabIndex = selectedTab) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text(text = stringResource(R.string.nearby_tab_list)) },
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text(text = stringResource(R.string.nearby_tab_map)) },
-            )
-        }
+        GlassSegmented(
+            options = listOf(stringResource(R.string.nearby_tab_list), stringResource(R.string.nearby_tab_map)),
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
 
         when (selectedTab) {
             0 -> NearbyListContent(
@@ -236,7 +231,8 @@ fun NearbyScreen(
                 onSelectFromHere = onSelectFromHere,
                 onSelectToHere = onSelectToHere,
             )
-            1 -> NearbyMapContent(
+            1 -> Box(modifier = Modifier.fillMaxSize().padding(bottom = LocalChromePadding.current.calculateBottomPadding())) {
+              NearbyMapContent(
                 timetableState = timetableState,
                 userLocation = nearbyState.location,
                 isOnline = isOnline,
@@ -244,6 +240,7 @@ fun NearbyScreen(
                 onSelectFromHere = onSelectFromHere,
                 onSelectToHere = onSelectToHere,
             )
+            }
         }
     }
 }
@@ -274,7 +271,7 @@ private fun NearbyListContent(
                     .padding(16.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -300,7 +297,7 @@ private fun NearbyListContent(
                     .padding(16.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -322,7 +319,7 @@ private fun NearbyListContent(
         else -> {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp + LocalChromePadding.current.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(nearbyState.stations, key = { it.station.id }) { item ->
@@ -345,7 +342,7 @@ private fun NearbyStationCard(
     onToHere: () -> Unit,
 ) {
     val walkMinutes = (item.walkSeconds / 60).coerceAtLeast(1)
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -449,7 +446,7 @@ private fun NearbyMapContent(
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

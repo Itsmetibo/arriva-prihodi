@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -43,14 +41,20 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import app.odhod.ui.theme.GlassCard
+import app.odhod.ui.theme.GlassShape
+import app.odhod.ui.components.revealedSwipeWidthPx
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import app.odhod.ui.components.LargeTitle
+import app.odhod.ui.components.LocalChromePadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTimePickerState
@@ -114,18 +118,17 @@ fun SearchScreen(
     var showTimePicker by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(text = stringResource(R.string.search_title)) })
-
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = LocalChromePadding.current.calculateTopPadding(), bottom = 16.dp + LocalChromePadding.current.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item { LargeTitle(text = stringResource(R.string.search_title)) }
             // Timetable loading / error banner
             when (timetableState) {
                 is TimetableLoadState.Loading -> {
                     item {
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -139,9 +142,9 @@ fun SearchScreen(
                 }
                 is TimetableLoadState.Error -> {
                     item {
-                        Card(
+                        GlassCard(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            tint = MaterialTheme.colorScheme.errorContainer,
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
@@ -164,9 +167,9 @@ fun SearchScreen(
 
                     if (today.isAfter(meta.feedEnd)) {
                         item {
-                            Card(
+                            GlassCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                                tint = MaterialTheme.colorScheme.errorContainer,
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -192,9 +195,9 @@ fun SearchScreen(
                     } else if (ageDays > 14) {
                         val ageInt = ageDays.toInt()
                         item {
-                            Card(
+                            GlassCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                                tint = MaterialTheme.colorScheme.secondaryContainer,
                             ) {
                                 Text(
                                     text = pluralStringResource(R.plurals.freshness_stale_14d, ageInt, ageInt),
@@ -220,9 +223,9 @@ fun SearchScreen(
             // Schema-too-new banner
             if (settings.schemaTooNew) {
                 item {
-                    Card(
+                    GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        tint = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
                             text = stringResource(R.string.banner_schema_too_new),
@@ -237,9 +240,9 @@ fun SearchScreen(
             // Dismissible App Update banner (links to GitHub Release APK, never auto-installs)
             settings.visibleAppUpdate?.let { (tag, url) ->
                 item {
-                    Card(
+                    GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        tint = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
@@ -265,7 +268,7 @@ fun SearchScreen(
 
             // Main Search Card
             item {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -418,10 +421,9 @@ fun SearchScreen(
                 }
                 items(favourites, key = { "fav_${it.entity.id}" }) { fav ->
                     SwipeToDeleteContainer(onDelete = { onDeleteFavourite(fav.entity.id) }) {
-                        OutlinedCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenRoute(fav.entity.fromStationName, fav.entity.toStationName) },
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onOpenRoute(fav.entity.fromStationName, fav.entity.toStationName) },
                         ) {
                             Row(
                                 modifier = Modifier
@@ -487,13 +489,15 @@ fun SearchScreen(
                 }
                 items(recents, key = { "rec_${it.id}" }) { rec ->
                     SwipeToDeleteContainer(onDelete = { onDeleteRecent(rec.id) }) {
-                        Surface(color = MaterialTheme.colorScheme.surface) {
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onOpenRoute(rec.fromStationName, rec.toStationName) },
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
-                                    .clickable { onOpenRoute(rec.fromStationName, rec.toStationName) }
-                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
@@ -597,19 +601,25 @@ private fun SwipeToDeleteContainer(
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
         backgroundContent = {
-            if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
-                        .padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_delete_item),
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                    )
+            val revealed = with(LocalDensity.current) {
+                revealedSwipeWidthPx(runCatching { state.requireOffset() }.getOrDefault(0f)).toDp()
+            }
+            if (revealed > 0.dp) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(revealed)
+                            .background(MaterialTheme.colorScheme.errorContainer, GlassShape)
+                            .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.cd_delete_item),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
                 }
             }
         },

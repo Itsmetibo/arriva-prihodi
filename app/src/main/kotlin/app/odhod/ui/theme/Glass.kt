@@ -64,7 +64,7 @@ fun glassColors(scheme: ColorScheme, dark: Boolean, black: Boolean): GlassColors
         fill = Color.White.copy(alpha = 0.08f),
         borderTop = Color.White.copy(alpha = 0.22f),
         borderBottom = Color.White.copy(alpha = 0.04f),
-        chrome = Color(0xFF151927).copy(alpha = 0.55f),
+        chrome = Color(0xFF151927).copy(alpha = 0.38f),
         backdropTop = lerp(Color(0xFF0C0F1A), scheme.primary, 0.10f),
         backdropBottom = Color(0xFF06070C),
         glows = listOf(
@@ -75,10 +75,10 @@ fun glassColors(scheme: ColorScheme, dark: Boolean, black: Boolean): GlassColors
     )
     else -> GlassColors(
         dark = false,
-        fill = Color.White.copy(alpha = 0.66f),
+        fill = Color.White.copy(alpha = 0.72f),
         borderTop = Color.White.copy(alpha = 0.95f),
-        borderBottom = Color.Black.copy(alpha = 0.06f),
-        chrome = Color.White.copy(alpha = 0.62f),
+        borderBottom = Color.Black.copy(alpha = 0.09f),
+        chrome = Color.White.copy(alpha = 0.50f),
         backdropTop = lerp(Color(0xFFF6F7FB), scheme.primary, 0.06f),
         backdropBottom = lerp(Color(0xFFE5E8F2), scheme.tertiary, 0.05f),
         glows = listOf(

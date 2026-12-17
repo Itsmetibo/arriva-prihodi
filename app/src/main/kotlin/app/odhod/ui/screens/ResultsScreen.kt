@@ -28,15 +28,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import app.odhod.ui.theme.GlassCard
+import app.odhod.ui.components.LocalChromePadding
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import app.odhod.util.minutesUntil
@@ -88,6 +91,7 @@ fun ResultsScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
             title = {
                 Column {
                     Text(
@@ -135,7 +139,7 @@ fun ResultsScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalChromePadding.current.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -151,7 +155,7 @@ fun ResultsScreen(
 
                 if (state.journeys.isEmpty()) {
                     item {
-                        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -233,11 +237,11 @@ private fun JourneyResultCard(
 
     val rides = journey.legs.filterIsInstance<JourneyLeg.Ride>()
 
-    OutlinedCard(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("journey_card")
-            .clickable(onClick = onClick),
+            .testTag("journey_card"),
+        onClick = onClick,
     ) {
         Column(
             modifier = Modifier

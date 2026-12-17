@@ -1,15 +1,31 @@
 package app.odhod.ui
 
 import androidx.activity.compose.ReportDrawnWhen
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import app.odhod.ui.components.GlassStatusStrip
+import app.odhod.ui.components.GlassTab
+import app.odhod.ui.components.GlassTabBar
+import app.odhod.ui.components.GlassTabBarSpace
+import app.odhod.ui.components.LocalChromePadding
+import app.odhod.ui.theme.GlassBackdrop
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,55 +112,29 @@ fun OdhodApp(
             }
         }
 
-        Scaffold(
-            bottomBar = {
-                if (showBottomBar) {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = currentRoute == Routes.SEARCH,
-                            onClick = {
-                                navController.navigate(Routes.SEARCH) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
-                            label = { Text(text = stringResource(R.string.nav_search)) },
-                        )
-                        NavigationBarItem(
-                            selected = currentRoute == Routes.NEARBY,
-                            onClick = {
-                                hasLocationPermission = viewModel.hasLocationPermission()
-                                navController.navigate(Routes.NEARBY) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(imageVector = Icons.Default.LocationOn, contentDescription = null) },
-                            label = { Text(text = stringResource(R.string.nav_nearby)) },
-                        )
-                        NavigationBarItem(
-                            selected = currentRoute == Routes.SETTINGS,
-                            onClick = {
-                                navController.navigate(Routes.SETTINGS) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = null) },
-                            label = { Text(text = stringResource(R.string.nav_settings)) },
-                        )
-                    }
-                }
-            },
-        ) { innerPadding ->
+        val hazeState = rememberHazeState()
+        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val chromePadding = PaddingValues(
+            top = statusTop,
+            bottom = navBottom + if (showBottomBar) GlassTabBarSpace else 0.dp,
+        )
+        val tabs = listOf(
+            GlassTab(Routes.SEARCH, stringResource(R.string.nav_search), Icons.Default.Search),
+            GlassTab(Routes.NEARBY, stringResource(R.string.nav_nearby), Icons.Default.LocationOn),
+            GlassTab(Routes.SETTINGS, stringResource(R.string.nav_settings), Icons.Default.Settings),
+        )
+
+        // Text outside cards (section headings) takes the theme's on-background colour.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          Box(modifier = Modifier.fillMaxSize().hazeSource(hazeState)) {
+            GlassBackdrop()
+            CompositionLocalProvider(LocalChromePadding provides chromePadding) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.SEARCH,
-                modifier = Modifier.padding(innerPadding),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 composable(Routes.SEARCH) {
                     SearchScreen(
@@ -288,6 +278,26 @@ fun OdhodApp(
                     )
                 }
             }
+            }
+          }
+            if (showBottomBar) {
+                GlassStatusStrip(modifier = Modifier.align(Alignment.TopCenter))
+                GlassTabBar(
+                    tabs = tabs,
+                    selectedKey = currentRoute,
+                    hazeState = hazeState,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    onSelect = { tab ->
+                        if (tab.key == Routes.NEARBY) hasLocationPermission = viewModel.hasLocationPermission()
+                        navController.navigate(tab.key) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
         }
+    }
     }
 }

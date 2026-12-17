@@ -33,19 +33,19 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import app.odhod.ui.theme.GlassCard
+import app.odhod.ui.components.LocalChromePadding
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -106,6 +107,7 @@ fun TripDetailScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
             title = {
                 Column {
                     Text(text = stringResource(R.string.detail_title))
@@ -128,7 +130,7 @@ fun TripDetailScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalChromePadding.current.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Action bar: Remind me, Share, Save route
@@ -198,9 +200,9 @@ fun TripDetailScreen(
             // Reminder feedback banner (scheduled exact/inexact, in past, or notification permission denied)
             if (notificationDeniedNotice) {
                 item {
-                    Card(
+                    GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        tint = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
                             text = stringResource(R.string.reminder_notifications_denied),
@@ -220,9 +222,9 @@ fun TripDetailScreen(
                         } else {
                             stringResource(R.string.reminder_scheduled_exact, alertTime)
                         }
-                        Card(
+                        GlassCard(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            tint = MaterialTheme.colorScheme.primaryContainer,
                         ) {
                             Text(
                                 text = msg,
@@ -235,9 +237,9 @@ fun TripDetailScreen(
                 }
                 is ScheduleReminderResult.InPast -> {
                     item {
-                        Card(
+                        GlassCard(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            tint = MaterialTheme.colorScheme.errorContainer,
                         ) {
                             Text(
                                 text = stringResource(R.string.reminder_past_error),
@@ -350,7 +352,7 @@ fun TripDetailScreen(
 private fun RideLegCard(leg: JourneyLeg.Ride) {
     var expanded by remember { mutableStateOf(false) }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -485,11 +487,7 @@ private fun WalkLegCard(leg: JourneyLeg.Walk) {
     } else {
         stringResource(R.string.detail_walk_leg_short, leg.meters)
     }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
