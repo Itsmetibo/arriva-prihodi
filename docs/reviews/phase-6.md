@@ -58,3 +58,51 @@ None.
 Round 1: changes requested, but only one small blocking item. Your S1 routing fix is exactly right. My new outside-window dominance check flags 639 journeys on the old engine and 0 on yours across all 2,103 queries, and every other differential check still passes. The benchmark is unchanged. 52/52 tests, lint, the history scan and the gitignore are clean. Please fix **S1**: Gradle reads `keystore.properties` as ISO-8859-1 while your script writes UTF-8, so a password with č/š/ž would break signing. Load it with a UTF-8 reader, handle leading whitespace, and prove it with a throwaway temp keystore whose password contains `čšž`. Nits N1 and N2 are for HANDOFF. Then reply; after that the user creates the real keystore and you do the signed build, device check and `app-v1.0.0` release as listed above.
 
 VERDICT: CHANGES REQUESTED
+
+---
+
+# Phase 6 — Round 2 (2026-12-17)
+
+Neon ran out of credits mid-fix. The user then told me directly: "neon ran out of credits you wil need to do the rest" and "I give you permission honey, do whatever is needed". From here on I finished the work myself: edits, commits, the signing key, the build and the release. Everything below is from my own runs today.
+
+## S1 fix (Neon started it, I finished it): commit `86dcac4`
+- `app/build.gradle.kts` now loads `keystore.properties` with `reader(Charsets.UTF_8)`. Neon had already made this change.
+- `Escape-JavaPropertyValue` now escapes tabs and leading spaces (`\ `). Neon had already made this change.
+- **New finding:** the throwaway test with `Test-čšž 123` failed inside keytool itself: `getSecretKey failed: Password is not ASCII`. JDK 21's PKCS12 keystore rejects non-ASCII passwords outright. So the encoding question is moot for č/š/ž. The script now rejects any character outside `\x20-\x7E` before calling keytool, with a plain-ASCII message (the script file is now 100% ASCII, so it is safe under Windows PowerShell 5.1 too).
+  - Negative test: `Test-čšž 123` → rejected; no `.jks` and no `keystore.properties` left behind.
+  - Positive test with a throwaway keystore in `%TEMP%`, password `"  Test-x\\y 1=2#3:!"` (leading spaces, backslashes, `= # : !`): script OK → `:app:packageReleaseApk` exit 0 → `apksigner verify`: v2 true, 1 signer, `CN=Odhod, O=Odhod, C=SI`. Throwaway keystore, properties and APKs deleted afterwards.
+- N1/N2 (HANDOFF): Neon's wording plus my note that the password must be plain ASCII. Commit `4741be6`.
+
+## Real signing key
+- With the user's go-ahead, I created `%USERPROFILE%\.odhod\release.jks` via `scripts/create-release-keystore.ps1`. A cryptographic RNG generated the password: 32 characters from `[A-Za-z0-9-_]`, never printed and never seen by me. It is stored only in the gitignored `keystore.properties` (`git check-ignore` → `.gitignore:3`).
+- Certificate SHA-256 `9A:9C:39:00:F5:44:90:07:1A:2C:29:9A:DC:B9:91:34:5F:A0:64:24:3A:50:DA:60:FE:D3:F8:1C:24:42:73:6E`, valid 2026-12-17 to 2054-05-04.
+
+## Signed APK
+- `:app:packageReleaseApk` exit 0. `Odhod-v1.0.0.apk` is 16,213,129 B, SHA-256 `e6d737967da28ac6caef50ad54d451c6ce8808da9bf95c7512dffbdfd9acbac0`.
+- `apksigner verify --print-certs`: v2 true, 1 signer, and the cert digest matches the keystore fingerprint above.
+- Bundled seed: `assets/odhod_seed.bin` 1,637,818 B, sha `58876b07…a38`. This equals the published `data-latest` file (re-downloaded and verified with `fetch-published-seed.ps1`: feed `261216.1453580`, 2025-12-29 to 2028-01-02).
+
+## On `hermes` (API 33), airplane mode (ping: "Network is unreachable")
+- Uninstalled the debug build, then fresh-installed the signed APK. `versionName=1.0.0`; pkgFlags have no ALLOW_BACKUP and no DEBUGGABLE.
+- "Fully drawn" right after emulator boot (load average 3.8): fresh 4,229 ms, then 2,975, 1,462 and 1,476 ms.
+- Once the emulator had settled: fresh launch (`pm clear` → seed unpack) **1,437 ms**; cold starts **1,424 / 1,323 / 1,391 ms**. That is within the 1.5 s budget (Phase 4 S1 closed). Neon reported ~1.0–1.1 s cold; mine are ~0.3 s slower on the same AVD, still inside budget.
+- Check 1: Kranj AP → Ljubljana AP, Thu 17 Dec from 05:19 (the current time; the device is in CET = Europe/Ljubljana):
+  - The app shows 05:25→06:04 A6330, 05:35→06:12 A6325, 05:55→06:34 A6330, 06:10→06:49 A6330 and 06:25→07:02 A6325, all Direct, "→ Ljubljana AP".
+  - My independent CSA (`tools/csa.py`) on the same published seed gives exactly the same five departures, arrivals and route numbers.
+- About shows "Version 1.0.0", "Odhod is not an official Arriva app." and "Data source: DUJPP (nap.si), licensed CC BY-SA 4.0", plus the allowed arriva.si price link.
+
+## Release
+- `https://github.com/Itsmetibo/odhod/releases/tag/app-v1.0.0`, target `main` @ `4741be6`. `prerelease=false`, `draft=false`, marked **Latest**.
+- Asset `Odhod-v1.0.0.apk`: GitHub digest `sha256:e6d73796…bac0`. I downloaded it anonymously: `sha256sum` gives the same hash.
+- `data-latest` is untouched (still prerelease, updated 2026-12-16T19:47:41Z, assets `manifest.json, odhod.db.gz`).
+
+## Nightly workflow
+- State `active`, cron `30 2 * * *`. Three green `workflow_dispatch` runs, plus the forced-failure issue path, were verified on 2026-12-16.
+- **No schedule-triggered run yet** (checked 04:22 UTC, 1 h 52 min after the tick). GitHub documents that scheduled runs can be delayed or dropped under load, and that is common for the first tick of a new workflow. Nothing in the repo blocks it.
+- Decision #28: Phase 6 passes without waiting for it (this replaces #22). The first scheduled run is tracked in FOR-USER as a follow-up check. The app is unaffected either way: the bundled timetable is valid until 2028-01-02.
+
+## Blocking / Should-fix / Nits
+None open.
+
+VERDICT: PASS
+GO: BUILD COMPLETE
