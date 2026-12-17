@@ -7,7 +7,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableStateOf
 import app.odhod.ui.OdhodApp
+import androidx.lifecycle.lifecycleScope
+import app.odhod.data.user.FavouriteRouteDao
+import app.odhod.shortcuts.FavouriteShortcuts
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class WidgetRouteRequest(
     val fromStationName: String,
@@ -19,10 +24,16 @@ data class WidgetRouteRequest(
 class MainActivity : AppCompatActivity() {
     private val pendingWidgetRoute = mutableStateOf<WidgetRouteRequest?>(null)
 
+    @Inject lateinit var favouriteRouteDao: FavouriteRouteDao
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         consumeWidgetIntent(intent)
+        // Keep the launcher shortcuts (long-press the app icon) in step with the favourite routes.
+        lifecycleScope.launch {
+            favouriteRouteDao.observeAll().collect { FavouriteShortcuts.update(applicationContext, it) }
+        }
         setContent {
             OdhodApp(
                 pendingWidgetRoute = pendingWidgetRoute.value,
