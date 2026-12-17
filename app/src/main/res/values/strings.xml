@@ -180,7 +180,9 @@
     <string name="settings_reminder_row_subtitle">Departs %1$s · Alert at %2$s</string>
 
     <!-- Widget (Phase 5) -->
-    <string name="widget_description">Next 3 offline departures for a favourite route</string>
+    <string name="widget_description">Upcoming offline departures for a favourite route</string>
+    <string name="widget_cd_reverse">Reverse direction</string>
+    <string name="widget_cd_refresh">Refresh</string>
     <string name="widget_config_title">Choose favourite route</string>
     <string name="widget_no_favourites">No favourite routes yet. Star a route in Odhod first.</string>
     <string name="widget_open_app">Open Odhod</string>

@@ -1,6 +1,15 @@
 package app.odhod.widget
 
 import android.content.Context
+import androidx.glance.layout.size
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.LocalSize
+import androidx.glance.ImageProvider
+import androidx.glance.Image
+import androidx.glance.ColorFilter
+import androidx.compose.ui.unit.DpSize
+import android.content.res.Configuration
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -61,12 +70,25 @@ data class WidgetDepartureRow(
     val isNextDay: Boolean = false,
 )
 
+@Serializable
 data class WidgetSnapshot(
     val fromName: String?,
     val toName: String?,
     val departures: List<WidgetDepartureRow>,
     val updatedAtTime: String,
-)
+    val look: String = "SYSTEM",
+    val bgAlphaPercent: Int = 100,
+    val accentIndex: Int = 0,
+    val largeText: Boolean = false,
+) {
+    val style: WidgetStyle
+        get() = WidgetStyle(
+            look = runCatching { WidgetLook.valueOf(look) }.getOrDefault(WidgetLook.SYSTEM),
+            bgAlphaPercent = bgAlphaPercent,
+            accentIndex = accentIndex,
+            largeText = largeText,
+        )
+}
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -79,6 +101,8 @@ interface WidgetEntryPoint {
 
 class OdhodWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
+
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL_SIZE, SMALL_WIDE_SIZE, MEDIUM_SIZE, TALL_SIZE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val initial = computeSnapshot(context, id)
@@ -106,10 +130,8 @@ class OdhodWidget : GlanceAppWidget() {
     }
 
     companion object {
-        private val KEY_FROM = stringPreferencesKey("widget_from")
-        private val KEY_TO = stringPreferencesKey("widget_to")
-        private val KEY_DEPS_JSON = stringPreferencesKey("widget_deps_json")
-        private val KEY_UPDATED_AT = stringPreferencesKey("widget_updated_at")
+        private val KEY_SNAPSHOT_JSON = stringPreferencesKey("widget_snapshot_v2")
+        const val MAX_ROWS = 6
         private val json = Json { ignoreUnknownKeys = true }
 
         suspend fun refreshOne(context: Context, glanceId: GlanceId) {
@@ -133,26 +155,13 @@ class OdhodWidget : GlanceAppWidget() {
         ) {
             updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
                 prefs.toMutablePreferences().apply {
-                    if (snapshot.fromName != null) this[KEY_FROM] = snapshot.fromName else remove(KEY_FROM)
-                    if (snapshot.toName != null) this[KEY_TO] = snapshot.toName else remove(KEY_TO)
-                    this[KEY_DEPS_JSON] = json.encodeToString(snapshot.departures)
-                    this[KEY_UPDATED_AT] = snapshot.updatedAtTime
+                    this[KEY_SNAPSHOT_JSON] = json.encodeToString(snapshot)
                 }
             }
         }
 
-        private fun readSnapshotFromPrefs(prefs: Preferences): WidgetSnapshot? {
-            val updated = prefs[KEY_UPDATED_AT] ?: return null
-            val deps = prefs[KEY_DEPS_JSON]?.let {
-                runCatching { json.decodeFromString<List<WidgetDepartureRow>>(it) }.getOrNull()
-            }.orEmpty()
-            return WidgetSnapshot(
-                fromName = prefs[KEY_FROM],
-                toName = prefs[KEY_TO],
-                departures = deps,
-                updatedAtTime = updated,
-            )
-        }
+        private fun readSnapshotFromPrefs(prefs: Preferences): WidgetSnapshot? =
+            prefs[KEY_SNAPSHOT_JSON]?.let { runCatching { json.decodeFromString<WidgetSnapshot>(it) }.getOrNull() }
 
         internal suspend fun computeSnapshot(context: Context, id: GlanceId): WidgetSnapshot {
             val now = Instant.now()
@@ -166,29 +175,30 @@ class OdhodWidget : GlanceAppWidget() {
                     departures = emptyList(),
                     updatedAtTime = updatedTime,
                 )
+            val style = config.style()
+            // Reversed widgets show the favourite route the other way round (e.g. home -> work).
+            val fromName = if (config.reversed) config.toStationName else config.fromStationName
+            val toName = if (config.reversed) config.fromStationName else config.toStationName
+            fun snapshotWith(rows: List<WidgetDepartureRow>) = WidgetSnapshot(
+                fromName = fromName,
+                toName = toName,
+                departures = rows,
+                updatedAtTime = updatedTime,
+                look = style.look.name,
+                bgAlphaPercent = style.bgAlphaPercent,
+                accentIndex = style.accentIndex,
+                largeText = style.largeText,
+            )
 
             val repo = ep.timetableRepository()
             if (repo.state.value !is TimetableLoadState.Ready) {
                 repo.initialize(ep.timetableUpdateManager())
             }
-            val ready = repo.ensureLoaded()
-                ?: return WidgetSnapshot(
-                    fromName = config.fromStationName,
-                    toName = config.toStationName,
-                    departures = emptyList(),
-                    updatedAtTime = updatedTime,
-                )
+            val ready = repo.ensureLoaded() ?: return snapshotWith(emptyList())
 
-            val from = ready.graph.stationInfoByName(config.fromStationName)
-            val to = ready.graph.stationInfoByName(config.toStationName)
-            if (from == null || to == null) {
-                return WidgetSnapshot(
-                    fromName = config.fromStationName,
-                    toName = config.toStationName,
-                    departures = emptyList(),
-                    updatedAtTime = updatedTime,
-                )
-            }
+            val from = ready.graph.stationInfoByName(fromName)
+            val to = ready.graph.stationInfoByName(toName)
+            if (from == null || to == null) return snapshotWith(emptyList())
 
             val appSettings = ep.settingsRepository().settingsFlow.first()
             // 12-hour lookahead so even late at night the next 3 departures (including early next morning) show
@@ -198,7 +208,7 @@ class OdhodWidget : GlanceAppWidget() {
                 destinationStationId = to.id,
                 windowStart = now,
                 options = options,
-            ).take(3)
+            ).take(MAX_ROWS)
 
             val today = LjubljanaTime.localDateOf(now)
             val rows = journeys.map { j ->
@@ -210,21 +220,33 @@ class OdhodWidget : GlanceAppWidget() {
                     isNextDay = LjubljanaTime.localDateOf(j.departure).isAfter(today),
                 )
             }
-            return WidgetSnapshot(
-                fromName = config.fromStationName,
-                toName = config.toStationName,
-                departures = rows,
-                updatedAtTime = updatedTime,
-            )
+            return snapshotWith(rows)
         }
     }
 }
+
+private val SMALL_SIZE = DpSize(110.dp, 40.dp)
+private val SMALL_WIDE_SIZE = DpSize(250.dp, 40.dp)
+private val MEDIUM_SIZE = DpSize(180.dp, 110.dp)
+private val TALL_SIZE = DpSize(250.dp, 200.dp)
+
+private fun argb(value: Long): ColorProvider = ColorProvider(Color(value.toInt()))
 
 @Composable
 private fun OdhodWidgetContent(
     context: Context,
     snapshot: WidgetSnapshot,
 ) {
+    val size = LocalSize.current
+    val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val palette = resolvePalette(snapshot.style, systemDark)
+    val scale = if (snapshot.largeText) 1.2f else 1f
+    val accent = argb(palette.accent)
+    val text = argb(palette.text)
+    val muted = argb(palette.muted)
+    val chipBg = argb(palette.chipBg)
+
     val openIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         if (snapshot.fromName != null && snapshot.toName != null) {
@@ -232,100 +254,157 @@ private fun OdhodWidgetContent(
             putExtra(MainActivity.EXTRA_WIDGET_TO, snapshot.toName)
         }
     }
-
-    val bgColor = ColorProvider(Color(0xFFF7F8FC))
-    val primaryColor = ColorProvider(Color(0xFF2C3E6B))
-    val chipBgColor = ColorProvider(Color(0xFFDCE4F7))
-    val onSurfaceColor = ColorProvider(Color(0xFF191C22))
-    val mutedColor = ColorProvider(Color(0xFF565E71))
+    val compact = size.height < 100.dp
+    val maxRows = when {
+        compact -> 1
+        size.height < 180.dp -> 3
+        else -> OdhodWidget.MAX_ROWS
+    }
+    val showButtons = size.width >= 180.dp && snapshot.fromName != null
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(bgColor)
+            .background(argb(palette.bg))
             .cornerRadius(16.dp)
             .clickable(actionStartActivity(openIntent))
-            .padding(12.dp),
-        verticalAlignment = Alignment.Top,
+            .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp),
+        verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
     ) {
         if (snapshot.fromName == null || snapshot.toName == null) {
             Text(
                 text = context.getString(R.string.app_name),
-                style = TextStyle(color = primaryColor, fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = accent, fontSize = (15 * scale).sp, fontWeight = FontWeight.Bold),
             )
-            Spacer(modifier = GlanceModifier.height(6.dp))
-            Text(
-                text = context.getString(R.string.widget_no_favourites),
-                style = TextStyle(color = mutedColor, fontSize = 12.sp),
-            )
+            if (!compact) {
+                Spacer(modifier = GlanceModifier.height(6.dp))
+                Text(
+                    text = context.getString(R.string.widget_no_favourites),
+                    style = TextStyle(color = muted, fontSize = (12 * scale).sp),
+                )
+            }
             return@Column
         }
+        val routeHeader = context.getString(R.string.results_route_header, snapshot.fromName, snapshot.toName)
 
-        Text(
-            text = context.getString(R.string.results_route_header, snapshot.fromName, snapshot.toName),
-            style = TextStyle(color = primaryColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
-        Spacer(modifier = GlanceModifier.height(6.dp))
+        if (!compact) {
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = routeHeader,
+                    style = TextStyle(color = accent, fontSize = (14 * scale).sp, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                if (showButtons) WidgetButtons(context, muted)
+            }
+            Spacer(modifier = GlanceModifier.height(6.dp))
+        }
 
-        if (snapshot.departures.isEmpty()) {
+        val rows = snapshot.departures.take(maxRows)
+        if (rows.isEmpty()) {
             Text(
                 text = context.getString(R.string.widget_no_departures),
-                style = TextStyle(color = mutedColor, fontSize = 12.sp),
+                style = TextStyle(color = muted, fontSize = (12 * scale).sp),
+                maxLines = 1,
             )
+        } else if (compact) {
+            // Small widget: the next bus in large type, the route name beside it.
+            val row = rows.first()
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = row.depTime,
+                    style = TextStyle(color = text, fontSize = (24 * scale).sp, fontWeight = FontWeight.Bold),
+                )
+                if (row.isNextDay) {
+                    Spacer(modifier = GlanceModifier.width(4.dp))
+                    Text(
+                        text = context.getString(R.string.results_next_day_badge),
+                        style = TextStyle(color = accent, fontSize = (11 * scale).sp, fontWeight = FontWeight.Medium),
+                    )
+                }
+                Spacer(modifier = GlanceModifier.width(8.dp))
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    if (row.routeShortName.isNotBlank()) {
+                        RouteChip(row.routeShortName, accent, chipBg, scale)
+                    }
+                    Text(
+                        text = routeHeader,
+                        style = TextStyle(color = muted, fontSize = (11 * scale).sp),
+                        maxLines = 1,
+                    )
+                }
+                if (showButtons) WidgetButtons(context, muted)
+            }
         } else {
-            for (row in snapshot.departures) {
+            for (row in rows) {
                 val transferText = if (row.transfers == 0) {
                     context.getString(R.string.results_direct)
                 } else {
-                    context.resources.getQuantityString(
-                        R.plurals.transfers_count,
-                        row.transfers,
-                        row.transfers,
-                    )
+                    context.resources.getQuantityString(R.plurals.transfers_count, row.transfers, row.transfers)
                 }
                 Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                    modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = row.depTime,
-                        style = TextStyle(color = onSurfaceColor, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                        style = TextStyle(color = text, fontSize = (15 * scale).sp, fontWeight = FontWeight.Bold),
                     )
                     if (row.isNextDay) {
                         Spacer(modifier = GlanceModifier.width(4.dp))
                         Text(
                             text = context.getString(R.string.results_next_day_badge),
-                            style = TextStyle(color = primaryColor, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                            style = TextStyle(color = accent, fontSize = (11 * scale).sp, fontWeight = FontWeight.Medium),
                         )
                     }
                     Spacer(modifier = GlanceModifier.width(8.dp))
                     if (row.routeShortName.isNotBlank()) {
-                        Text(
-                            text = row.routeShortName,
-                            style = TextStyle(color = primaryColor, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                            modifier = GlanceModifier
-                                .background(chipBgColor)
-                                .cornerRadius(4.dp)
-                                .padding(horizontal = 6.dp, vertical = 1.dp),
-                        )
+                        RouteChip(row.routeShortName, accent, chipBg, scale)
                         Spacer(modifier = GlanceModifier.width(8.dp))
                     }
                     Text(
                         text = transferText,
-                        style = TextStyle(color = mutedColor, fontSize = 12.sp),
+                        style = TextStyle(color = muted, fontSize = (12 * scale).sp),
                         maxLines = 1,
                     )
                 }
             }
         }
 
-        Spacer(modifier = GlanceModifier.defaultWeight())
-        Text(
-            text = context.getString(R.string.widget_updated_at, snapshot.updatedAtTime),
-            style = TextStyle(color = mutedColor, fontSize = 11.sp),
-        )
+        if (!compact) {
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            Text(
+                text = context.getString(R.string.widget_updated_at, snapshot.updatedAtTime),
+                style = TextStyle(color = muted, fontSize = (11 * scale).sp),
+            )
+        }
     }
+}
+
+@Composable
+private fun RouteChip(name: String, accent: ColorProvider, chipBg: ColorProvider, scale: Float) {
+    Text(
+        text = name,
+        style = TextStyle(color = accent, fontSize = (12 * scale).sp, fontWeight = FontWeight.Medium),
+        modifier = GlanceModifier
+            .background(chipBg)
+            .cornerRadius(4.dp)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+@Composable
+private fun WidgetButtons(context: Context, tint: ColorProvider) {
+    Image(
+        provider = ImageProvider(R.drawable.ic_widget_swap),
+        contentDescription = context.getString(R.string.widget_cd_reverse),
+        colorFilter = ColorFilter.tint(tint),
+        modifier = GlanceModifier.size(36.dp).padding(6.dp).clickable(actionRunCallback<ReverseRouteAction>()),
+    )
+    Image(
+        provider = ImageProvider(R.drawable.ic_widget_refresh),
+        contentDescription = context.getString(R.string.widget_cd_refresh),
+        colorFilter = ColorFilter.tint(tint),
+        modifier = GlanceModifier.size(36.dp).padding(6.dp).clickable(actionRunCallback<RefreshWidgetAction>()),
+    )
 }
