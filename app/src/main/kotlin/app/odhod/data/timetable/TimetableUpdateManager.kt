@@ -125,7 +125,7 @@ class TimetableUpdateManager(
         val manifestBody = try {
             val req = Request.Builder()
                 .url(manifestUrl)
-                .header("User-Agent", "OdhodAndroid/1.0")
+                .header("User-Agent", "ArrivaPrihodiAndroid/1.0")
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -169,7 +169,7 @@ class TimetableUpdateManager(
             val actualSha = try {
                 val req = Request.Builder()
                     .url(dbUrl)
-                    .header("User-Agent", "OdhodAndroid/1.0")
+                    .header("User-Agent", "ArrivaPrihodiAndroid/1.0")
                     .build()
                 okHttpClient.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) {

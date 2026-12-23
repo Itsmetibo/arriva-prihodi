@@ -42,7 +42,7 @@ class AppUpdateCheckerTest {
                 "tag_name": "data-latest",
                 "draft": false,
                 "prerelease": true,
-                "html_url": "https://github.com/Itsmetibo/odhod/releases/tag/data-latest",
+                "html_url": "https://github.com/Itsmetibo/arriva-prihodi/releases/tag/data-latest",
                 "assets": [{"name": "odhod.db.gz", "browser_download_url": "https://example.invalid/db.gz"}]
               },
               {
@@ -57,14 +57,14 @@ class AppUpdateCheckerTest {
                 "draft": false,
                 "prerelease": false,
                 "html_url": "https://example.invalid/1.9.0",
-                "assets": [{"name": "Odhod-v1.9.0.apk", "browser_download_url": "https://example.invalid/Odhod-v1.9.0.apk"}]
+                "assets": [{"name": "ArrivaPrihodi-v1.9.0.apk", "browser_download_url": "https://example.invalid/ArrivaPrihodi-v1.9.0.apk"}]
               },
               {
                 "tag_name": "app-v1.10.0",
                 "draft": false,
                 "prerelease": false,
                 "html_url": "https://example.invalid/1.10.0",
-                "assets": [{"name": "Odhod-v1.10.0.apk", "browser_download_url": "https://example.invalid/Odhod-v1.10.0.apk"}]
+                "assets": [{"name": "ArrivaPrihodi-v1.10.0.apk", "browser_download_url": "https://example.invalid/ArrivaPrihodi-v1.10.0.apk"}]
               }
             ]
         """.trimIndent()
@@ -87,7 +87,7 @@ class AppUpdateCheckerTest {
         val checker = AppUpdateChecker(
             okHttpClient = OkHttpClient(),
             stateStore = store,
-            releasesUrl = server.url("/repos/Itsmetibo/odhod/releases").toString(),
+            releasesUrl = server.url("/repos/Itsmetibo/arriva-prihodi/releases").toString(),
             installedVersionName = "1.9.0",
         )
 
@@ -95,8 +95,8 @@ class AppUpdateCheckerTest {
         assertNotNull(update)
         assertEquals("app-v1.10.0", update!!.tagName)
         assertEquals("1.10.0", update.versionName)
-        assertEquals("https://example.invalid/Odhod-v1.10.0.apk", update.downloadUrl)
+        assertEquals("https://example.invalid/ArrivaPrihodi-v1.10.0.apk", update.downloadUrl)
         assertEquals("app-v1.10.0", savedTag)
-        assertEquals("https://example.invalid/Odhod-v1.10.0.apk", savedUrl)
+        assertEquals("https://example.invalid/ArrivaPrihodi-v1.10.0.apk", savedUrl)
     }
 }

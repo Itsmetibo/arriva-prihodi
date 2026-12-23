@@ -36,12 +36,12 @@ android {
         buildConfigField(
             "String",
             "DATA_MANIFEST_URL",
-            "\"https://github.com/Itsmetibo/odhod/releases/download/data-latest/manifest.json\"",
+            "\"https://github.com/Itsmetibo/arriva-prihodi/releases/download/data-latest/manifest.json\"",
         )
         buildConfigField(
             "String",
             "GITHUB_RELEASES_URL",
-            "\"https://api.github.com/repos/Itsmetibo/odhod/releases\"",
+            "\"https://api.github.com/repos/Itsmetibo/arriva-prihodi/releases\"",
         )
         buildConfigField("int", "SUPPORTED_SCHEMA_VERSION", "1")
     }
@@ -180,13 +180,13 @@ tasks.named("preBuild") {
     dependsOn(copyBundledSeed)
 }
 
-// Copies the signed release APK to Odhod-v<versionName>.apk once keystore.properties exists.
+// Copies the signed release APK to ArrivaPrihodi-v<versionName>.apk once keystore.properties exists.
 tasks.register("packageReleaseApk") {
     dependsOn("assembleRelease")
     doLast {
         val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
         val signedApk = File(releaseDir, "app-release.apk")
-        val targetApk = File(releaseDir, "Odhod-v${android.defaultConfig.versionName}.apk")
+        val targetApk = File(releaseDir, "ArrivaPrihodi-v${android.defaultConfig.versionName}.apk")
         if (!signedApk.isFile) {
             throw GradleException(
                 "Signed release APK not found at ${signedApk.path}. " +

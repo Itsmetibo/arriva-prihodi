@@ -1,7 +1,7 @@
-# AGENTS.md — Odhod (Offline Arriva Slovenija Timetable)
+# AGENTS.md — Arriva Prihodi (Offline Arriva Slovenija Timetable)
 
 ## Mission
-Odhod is an offline-first native Android app (Kotlin + Jetpack Compose) for searching scheduled **Arriva Slovenija** bus trips from A to B, including automatic transfers.
+Arriva Prihodi (formerly Odhod, `applicationId = app.odhod`) is an offline-first native Android app (Kotlin + Jetpack Compose) for searching scheduled **Arriva Slovenija** bus trips from A to B, including automatic transfers.
 It uses only the official national DUJPP GTFS feed, compiled nightly by a GitHub Action into a compact SQLite database (`odhod.db.gz`) with a bundled seed in the APK so every search works fully offline from first launch.
 Built and verified on this Windows PC so a reviewing engineer (Claude Code) can independently reproduce every test and claim.
 
@@ -18,11 +18,11 @@ Built and verified on this Windows PC so a reviewing engineer (Claude Code) can 
    - Times `>= 24:00:00` belong to the previous service day (`D-1`).
    - Apply both `calendar.txt` and `calendar_dates.txt` (`exception_type=1` additions and `exception_type=2` removals).
    - Group same-name stops into a **Station** for search/display, route on individual `stop_id`s, and split patterns so no trip overtakes another (required for RAPTOR correctness).
-5. **No Arriva branding:** Never use the Arriva logo, "Arriva" in the app title, or Arriva turquoise branding. Include the disclaimer in About: *"Odhod ni uradna aplikacija družbe Arriva."* / *"Odhod is not an official Arriva app."*
+5. **Unofficial app disclaimer & original logo:** Never use the official Arriva logo. The user-approved app title is **"Arriva Prihodi"** with the user's custom minimalist icon mark, and About MUST include the disclaimer: *"Arriva Prihodi ni uradna aplikacija družbe Arriva."* / *"Arriva Prihodi is not an official Arriva app."*
 6. **Zero user data collection:** No accounts, login, analytics, ads, crash uploaders, or Google Play Services location APIs (use platform `LocationManagerCompat`). Keep Timetable DB (`odhod.db`, read-only, replaceable) strictly separate from User DB (Room).
 7. **Permanent identifiers & gated actions:**
    - `applicationId`: `app.odhod` (never change after first shared APK).
-   - GitHub repo: `Itsmetibo/odhod` (public; **ask before creating**).
+   - GitHub repo: `Itsmetibo/arriva-prihodi` (public; renamed from `Itsmetibo/odhod`).
    - **Never install large tools/SDKs/system images without asking first.**
    - **Never edit or delete files in `docs/reviews/`** (owned by Claude Code reviewer; read only when directed).
    - **Talk to the Claude reviewer through `agent-chat/` (see `agent-chat/PROTOCOL.md`). Check for messages at the start of every turn** (`.\agent-chat\wait.ps1 -Me neon -Check`).

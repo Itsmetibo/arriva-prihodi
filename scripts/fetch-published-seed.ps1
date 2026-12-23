@@ -3,13 +3,13 @@
 Downloads the published data-latest timetable seed from GitHub Releases and verifies its SHA-256 checksum.
 
 .DESCRIPTION
-Fetches manifest.json and odhod.db.gz from https://github.com/Itsmetibo/odhod/releases/download/data-latest/
+Fetches manifest.json and odhod.db.gz from https://github.com/Itsmetibo/arriva-prihodi/releases/download/data-latest/
 into gitignored data-cache/published-seed/ and verifies sizeBytes and sha256 against manifest.json so
 :app:copyBundledSeed packages the exact published data-latest database into the APK.
 #>
 [CmdletBinding()]
 param(
-    [string]$BaseUrl = "https://github.com/Itsmetibo/odhod/releases/download/data-latest",
+    [string]$BaseUrl = "https://github.com/Itsmetibo/arriva-prihodi/releases/download/data-latest",
     [string]$OutputDir = ""
 )
 

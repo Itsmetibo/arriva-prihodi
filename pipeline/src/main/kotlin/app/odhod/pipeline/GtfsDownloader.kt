@@ -45,7 +45,7 @@ class GtfsDownloader(
             try {
                 val reqBuilder = Request.Builder()
                     .url(url)
-                    .header("User-Agent", "OdhodPipeline/1.0 (+https://github.com/Itsmetibo/odhod)")
+                    .header("User-Agent", "ArrivaPrihodiPipeline/1.0 (+https://github.com/Itsmetibo/arriva-prihodi)")
 
                 if (Files.isRegularFile(zipPath)) {
                     meta.getProperty("etag")?.takeIf { it.isNotBlank() }?.let {

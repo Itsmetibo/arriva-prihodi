@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Creates the Odhod Android release signing keystore outside the repository and writes gitignored keystore.properties.
+Creates the Arriva Prihodi Android release signing keystore outside the repository and writes gitignored keystore.properties.
 
 .DESCRIPTION
 Generates an RSA-4096 signing key (alias "odhod", validity 10,000 days) at %USERPROFILE%\.odhod\release.jks.
@@ -67,7 +67,7 @@ if (-not (Test-Path -LiteralPath $keystoreDir)) {
     New-Item -ItemType Directory -Path $keystoreDir -Force | Out-Null
 }
 
-Write-Host "Creating Odhod release keystore at: $KeystorePath"
+Write-Host "Creating Arriva Prihodi release keystore at: $KeystorePath"
 Write-Host "Algorithm: RSA 4096 | Alias: $Alias | Validity: $ValidityDays days"
 Write-Host "Choose a strong password (at least 6 characters). Store it safely in a password manager."
 
@@ -136,4 +136,4 @@ Write-Host ""
 Write-Host "IMPORTANT: Back up '$KeystorePath' securely outside this repo. Losing it prevents updating installed copies."
 Write-Host "Next steps:"
 Write-Host "  1. .\gradlew.bat :app:packageReleaseApk"
-Write-Host "  2. Verify with apksigner: & `"`$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat`" verify --verbose --print-certs app\build\outputs\apk\release\Odhod-v1.0.0.apk"
+Write-Host "  2. Verify with apksigner: & `"`$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat`" verify --verbose --print-certs app\build\outputs\apk\release\ArrivaPrihodi-v1.3.0.apk"

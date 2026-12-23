@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Odhod</string>
+    <string name="app_name">Arriva Prihodi</string>
 
     <!-- Navigation -->
     <string name="nav_search">Search</string>
@@ -9,7 +9,7 @@
     <string name="cd_navigate_back">Back</string>
 
     <!-- Home / Search -->
-    <string name="search_title">Odhod</string>
+    <string name="search_title">Arriva Prihodi</string>
     <string name="search_from_label">From</string>
     <string name="search_from_placeholder">Select departure station</string>
     <string name="search_to_label">To</string>
@@ -80,7 +80,7 @@
     <!-- Freshness & Update Banners -->
     <string name="freshness_expired">This timetable has expired (valid until %1$s). Please update to avoid wrong times.</string>
     <string name="banner_schema_too_new">A new app version is required for the latest timetable.</string>
-    <string name="banner_app_update">New Odhod version %1$s is available.</string>
+    <string name="banner_app_update">New Arriva Prihodi version %1$s is available.</string>
     <string name="action_download_update">Download</string>
     <string name="action_dismiss">Dismiss</string>
 
@@ -139,16 +139,16 @@
     <string name="settings_battery_restricted">Battery optimization is active — reminders or widget refreshes may be delayed.</string>
     <string name="settings_oem_tip_realme_oppo">On Realme, Oppo, and OnePlus phones (Realme UI / ColorOS / OxygenOS), allow Background activity and Auto-launch so reminders and widgets stay on time.</string>
     <string name="settings_oem_tip_xiaomi">On Xiaomi, Redmi, and POCO phones (HyperOS / MIUI), enable Autostart and set Battery saver to No restrictions for reliable reminders and widgets.</string>
-    <string name="settings_oem_tip_vivo">On Vivo and iQOO phones, enable Background startup and High background power consumption for Odhod.</string>
+    <string name="settings_oem_tip_vivo">On Vivo and iQOO phones, enable Background startup and High background power consumption for Arriva Prihodi.</string>
     <string name="settings_oem_tip_huawei">On Huawei and Honor phones, switch App launch to Manage manually and enable Auto-launch and Run in background.</string>
-    <string name="settings_oem_tip_generic">Set Odhod\'s battery usage to Unrestricted if reminders arrive late or widgets stop refreshing.</string>
+    <string name="settings_oem_tip_generic">Set Arriva Prihodi\'s battery usage to Unrestricted if reminders arrive late or widgets stop refreshing.</string>
     <string name="settings_open_battery_settings">Battery settings</string>
     <string name="settings_open_autostart_settings">Auto-start settings</string>
 
     <!-- About -->
     <string name="settings_section_about">About</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_unofficial">Odhod is not an official Arriva app.</string>
+    <string name="about_unofficial">Arriva Prihodi is not an official Arriva app.</string>
     <string name="about_data_attribution">Data source: DUJPP (nap.si), licensed CC BY-SA 4.0</string>
     <string name="about_map_attribution">Map tiles: © OpenStreetMap contributors, OpenFreeMap</string>
     <string name="about_privacy">Everything stays on your phone: no accounts, no analytics, no tracking.</string>
@@ -159,7 +159,7 @@
     <string name="nearby_tab_list">List</string>
     <string name="nearby_tab_map">Map</string>
     <string name="nearby_permission_title">Location access</string>
-    <string name="nearby_permission_rationale">Odhod uses your location only while the app is open to find the closest bus stops offline. Your location never leaves your phone.</string>
+    <string name="nearby_permission_rationale">Arriva Prihodi uses your location only while the app is open to find the closest bus stops offline. Your location never leaves your phone.</string>
     <string name="nearby_permission_grant">Allow location</string>
     <string name="nearby_permission_denied">Location permission denied. Enable it in app settings to see nearby stops.</string>
     <string name="nearby_open_settings">App settings</string>
@@ -229,8 +229,8 @@
     <string name="widget_large_text">Large text</string>
     <string name="widget_preview">Preview</string>
     <string name="widget_save">Save</string>
-    <string name="widget_no_favourites">No favourite routes yet. Star a route in Odhod first.</string>
-    <string name="widget_open_app">Open Odhod</string>
+    <string name="widget_no_favourites">No favourite routes yet. Star a route in Arriva Prihodi first.</string>
+    <string name="widget_open_app">Open Arriva Prihodi</string>
     <string name="widget_updated_at">updated %1$s</string>
     <string name="widget_no_departures">No upcoming departures</string>
 

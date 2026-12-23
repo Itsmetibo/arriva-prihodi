@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Odhod</string>
+    <string name="app_name">Arriva Prihodi</string>
 
     <!-- Navigation -->
     <string name="nav_search">Iskanje</string>
@@ -9,7 +9,7 @@
     <string name="cd_navigate_back">Nazaj</string>
 
     <!-- Home / Search -->
-    <string name="search_title">Odhod</string>
+    <string name="search_title">Arriva Prihodi</string>
     <string name="search_from_label">Od</string>
     <string name="search_from_placeholder">Izberi odhodno postajo</string>
     <string name="search_to_label">Do</string>
@@ -80,7 +80,7 @@
     <!-- Freshness & Update Banners -->
     <string name="freshness_expired">Vozni red je potekel (veljal je do %1$s). Posodobi ga, da se izogneš napačnim uram.</string>
     <string name="banner_schema_too_new">Na voljo je nova različica aplikacije.</string>
-    <string name="banner_app_update">Na voljo je nova različica aplikacije Odhod (%1$s).</string>
+    <string name="banner_app_update">Na voljo je nova različica aplikacije Arriva Prihodi (%1$s).</string>
     <string name="action_download_update">Prenesi</string>
     <string name="action_dismiss">Zapri</string>
 
@@ -141,16 +141,16 @@
     <string name="settings_battery_restricted">Optimizacija baterije je vklopljena — opomniki ali osveževanje pripomočkov lahko zamujajo.</string>
     <string name="settings_oem_tip_realme_oppo">Na telefonih Realme, Oppo in OnePlus (Realme UI / ColorOS / OxygenOS) dovoli delovanje v ozadju in samodejni zagon za zanesljive opomnike in pripomočke.</string>
     <string name="settings_oem_tip_xiaomi">Na telefonih Xiaomi, Redmi in POCO (HyperOS / MIUI) vklopi samodejni zagon in za baterijo izberi Brez omejitev.</string>
-    <string name="settings_oem_tip_vivo">Na telefonih Vivo in iQOO za Odhod dovoli zagon v ozadju in visoko porabo v ozadju.</string>
+    <string name="settings_oem_tip_vivo">Na telefonih Vivo in iQOO za Arriva Prihodi dovoli zagon v ozadju in visoko porabo v ozadju.</string>
     <string name="settings_oem_tip_huawei">Na telefonih Huawei in Honor preklopi zagon aplikacije na Ročno upravljanje ter dovoli samodejni zagon in delovanje v ozadju.</string>
-    <string name="settings_oem_tip_generic">Če opomniki zamujajo ali se pripomočki ne osvežujejo, nastavi porabo baterije za Odhod na Neomejeno.</string>
+    <string name="settings_oem_tip_generic">Če opomniki zamujajo ali se pripomočki ne osvežujejo, nastavi porabo baterije za Arriva Prihodi na Neomejeno.</string>
     <string name="settings_open_battery_settings">Nastavitve baterije</string>
     <string name="settings_open_autostart_settings">Samodejni zagon</string>
 
     <!-- About -->
     <string name="settings_section_about">O aplikaciji</string>
     <string name="about_version">Različica %1$s</string>
-    <string name="about_unofficial">Odhod ni uradna aplikacija družbe Arriva.</string>
+    <string name="about_unofficial">Arriva Prihodi ni uradna aplikacija družbe Arriva.</string>
     <string name="about_data_attribution">Vir podatkov: DUJPP (nap.si), licenca CC BY-SA 4.0</string>
     <string name="about_map_attribution">Zemljevid: © OpenStreetMap contributors, OpenFreeMap</string>
     <string name="about_privacy">Vsi podatki ostanejo na tvojem telefonu: brez računa, brez analitike in brez sledenja.</string>
@@ -161,7 +161,7 @@
     <string name="nearby_tab_list">Seznam</string>
     <string name="nearby_tab_map">Zemljevid</string>
     <string name="nearby_permission_title">Dostop do lokacije</string>
-    <string name="nearby_permission_rationale">Odhod uporablja lokacijo le med uporabo aplikacije za prikaz najbližjih postaj brez povezave. Lokacija nikoli ne zapusti telefona.</string>
+    <string name="nearby_permission_rationale">Arriva Prihodi uporablja lokacijo le med uporabo aplikacije za prikaz najbližjih postaj brez povezave. Lokacija nikoli ne zapusti telefona.</string>
     <string name="nearby_permission_grant">Dovoli lokacijo</string>
     <string name="nearby_permission_denied">Dostop do lokacije je zavrnjen. Vklopi ga v nastavitvah aplikacije za prikaz bližnjih postaj.</string>
     <string name="nearby_open_settings">Nastavitve aplikacije</string>
@@ -231,8 +231,8 @@
     <string name="widget_large_text">Večje besedilo</string>
     <string name="widget_preview">Predogled</string>
     <string name="widget_save">Shrani</string>
-    <string name="widget_no_favourites">Še nimaš priljubljenih poti. Najprej označi pot z zvezdico v aplikaciji Odhod.</string>
-    <string name="widget_open_app">Odpri Odhod</string>
+    <string name="widget_no_favourites">Še nimaš priljubljenih poti. Najprej označi pot z zvezdico v aplikaciji Arriva Prihodi.</string>
+    <string name="widget_open_app">Odpri Arriva Prihodi</string>
     <string name="widget_updated_at">posodobljeno %1$s</string>
     <string name="widget_no_departures">Ni prihajajočih odhodov</string>
 

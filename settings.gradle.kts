@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Odhod"
+rootProject.name = "ArrivaPrihodi"
 
 include(":core:model")
 include(":core:routing")

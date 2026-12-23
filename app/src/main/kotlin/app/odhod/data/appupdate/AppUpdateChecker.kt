@@ -55,7 +55,7 @@ data class AvailableAppUpdate(
 )
 
 /**
- * Checks `GET /repos/<owner>/odhod/releases` weekly, filtering out drafts, prereleases
+ * Checks `GET /repos/<owner>/arriva-prihodi/releases` weekly, filtering out drafts, prereleases
  * (such as `data-latest`), and non-`app-v*` tags, comparing versions semantically.
  * Never auto-installs; surfaces a dismissible link to the APK / release page.
  */
@@ -80,7 +80,7 @@ class AppUpdateChecker(
             val req = Request.Builder()
                 .url(releasesUrl)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "Odhod/$installedVersionName")
+                .header("User-Agent", "ArrivaPrihodi/$installedVersionName")
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null

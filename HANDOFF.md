@@ -1,6 +1,6 @@
-# Odhod — Engineering Handoff
+# Arriva Prihodi — Engineering Handoff
 
-Offline-first native Android app (`app.odhod`, Kotlin + Jetpack Compose) for searching scheduled **Arriva Slovenija** bus trips from A to B (including automatic transfers) using only the official national DUJPP GTFS feed (`https://dujpp.si/gtfs/dujpp-ijpp.zip`, CC BY-SA 4.0).
+Offline-first native Android app (formerly Odhod; `applicationId = app.odhod`, Kotlin + Jetpack Compose) for searching scheduled **Arriva Slovenija** bus trips from A to B (including automatic transfers) using only the official national DUJPP GTFS feed (`https://dujpp.si/gtfs/dujpp-ijpp.zip`, CC BY-SA 4.0).
 
 ---
 
@@ -51,7 +51,7 @@ Offline UI & Services (zero internet required; Europe/Ljubljana 24h clock everyw
 
 ## 2. Published `data-latest` Seed Bundled in Release APK
 
-Fetched via `.\scripts\fetch-published-seed.ps1` from `https://github.com/Itsmetibo/odhod/releases/download/data-latest/` and verified byte-for-byte inside `app/build/outputs/apk/release/app-release-unsigned.apk` (`assets/odhod_seed.bin`):
+Fetched via `.\scripts\fetch-published-seed.ps1` from `https://github.com/Itsmetibo/arriva-prihodi/releases/download/data-latest/` and verified byte-for-byte inside `app/build/outputs/apk/release/app-release-unsigned.apk` (`assets/odhod_seed.bin`):
 - **Feed version:** `261216.1453580`
 - **Built at (UTC):** `2026-12-16T19:47:31Z`
 - **Validity window:** `2025-12-29` .. `2028-01-02`
@@ -118,14 +118,14 @@ All commands assume the workspace root `C:\Users\Tibos\Documents\Projects\arriva
 ### Trigger & Inspect the Nightly GitHub Action
 ```powershell
 # Trigger manual run
-gh workflow run nightly-data.yml --repo Itsmetibo/odhod
+gh workflow run nightly-data.yml --repo Itsmetibo/arriva-prihodi
 
 # Inspect all runs and schedule-only runs
-gh run list --repo Itsmetibo/odhod --workflow nightly-data.yml --limit 10
-gh run list --repo Itsmetibo/odhod --workflow nightly-data.yml --event schedule --limit 5
+gh run list --repo Itsmetibo/arriva-prihodi --workflow nightly-data.yml --limit 10
+gh run list --repo Itsmetibo/arriva-prihodi --workflow nightly-data.yml --event schedule --limit 5
 ```
 
-### Release Keystore, Signed `Odhod-v1.0.0.apk`, Verification & Publish
+### Release Keystore, Signed `ArrivaPrihodi-v*.apk`, Verification & Publish
 Per autonomous-mode Decision #21, **no release keystore or password has been created by the agents** — the user creates the keystore once, and the agents then build, verify on `hermes`, and publish `app-v1.0.0` (non-prerelease, `--latest`, without touching `data-latest`):
 ```powershell
 # 1. (Human-only) Create %USERPROFILE%\.odhod\release.jks interactively (RSA 4096, 10,000 days, alias "odhod")
@@ -135,15 +135,15 @@ pwsh -NoProfile -File .\scripts\create-release-keystore.ps1
 # (On Windows PowerShell 5.1 if execution policy blocks local scripts:
 #  powershell -ExecutionPolicy Bypass -NoProfile -File .\scripts\create-release-keystore.ps1)
 
-# 2. Ensure the latest published seed is bundled, then build & package signed Odhod-v1.0.0.apk:
+# 2. Ensure the latest published seed is bundled, then build & package signed ArrivaPrihodi-v1.3.0.apk:
 .\scripts\fetch-published-seed.ps1
 .\gradlew.bat :app:packageReleaseApk
 
 # 3. Verify APK signature (v2 + v3):
-& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat" verify --verbose --print-certs app\build\outputs\apk\release\Odhod-v1.0.0.apk
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat" verify --verbose --print-certs app\build\outputs\apk\release\ArrivaPrihodi-v1.3.0.apk
 
-# 4. Publish app-v1.0.0 release (agents run this after verifying the signed APK on hermes; does not touch data-latest):
-gh release create app-v1.0.0 app\build\outputs\apk\release\Odhod-v1.0.0.apk --repo Itsmetibo/odhod --title "Odhod v1.0.0" --notes "Initial offline-first release." --latest
+# 4. Publish app-v1.3.0 release (does not touch data-latest):
+gh release create app-v1.3.0 app\build\outputs\apk\release\ArrivaPrihodi-v1.3.0.apk --repo Itsmetibo/arriva-prihodi --title "Arriva Prihodi v1.3.0" --notes "Release notes." --latest
 ```
 
 **Release keystore location (once created by user):** `%USERPROFILE%\.odhod\release.jks` (outside the repository; referenced only by gitignored `keystore.properties`). Back it up securely — losing it prevents installing updates over existing copies.
