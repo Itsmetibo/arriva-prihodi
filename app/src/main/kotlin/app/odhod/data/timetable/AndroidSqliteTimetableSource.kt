@@ -1,5 +1,6 @@
 package app.odhod.data.timetable
 
+import android.database.CharArrayBuffer
 import android.database.sqlite.SQLiteDatabase
 import app.odhod.core.routing.TimetableSource
 
@@ -96,9 +97,29 @@ class AndroidSqliteTimetableSource(private val db: SQLiteDatabase) : TimetableSo
     }
 
     override fun forEachStopTime(action: (tripId: String, seq: Int, arrS: Int, depS: Int) -> Unit) {
+        // stop_time is WITHOUT ROWID PRIMARY KEY (trip_id, seq), so rows arrive grouped by trip_id.
+        // Reusing a CharArrayBuffer avoids allocating ~180k redundant String instances on cold start.
+        val buf = CharArrayBuffer(32)
+        var cachedTripId = ""
         db.rawQuery("SELECT trip_id, seq, arr_s, dep_s FROM stop_time", null).use { c ->
-            while (c.moveToNext()) action(c.getString(0), c.getInt(1), c.getInt(2), c.getInt(3))
+            while (c.moveToNext()) {
+                c.copyStringToBuffer(0, buf)
+                if (!matchesCached(buf, cachedTripId)) {
+                    cachedTripId = String(buf.data, 0, buf.sizeCopied)
+                }
+                action(cachedTripId, c.getInt(1), c.getInt(2), c.getInt(3))
+            }
         }
+    }
+
+    private fun matchesCached(buf: CharArrayBuffer, cached: String): Boolean {
+        val len = buf.sizeCopied
+        if (len != cached.length) return false
+        val chars = buf.data
+        for (i in 0 until len) {
+            if (chars[i] != cached[i]) return false
+        }
+        return true
     }
 
     override fun forEachFootpath(

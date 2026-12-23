@@ -62,6 +62,7 @@ class TimetableGraph internal constructor(
     // Trips & flat stop times (0 until tripCount)
     val tripCount: Int,
     val tripIds: Array<String>,
+    val tripIdToIdx: Map<String, Int>,
     val tripPatternIdx: IntArray,
     val tripServiceIdx: IntArray,
     val tripTimeOffsets: IntArray,
@@ -125,12 +126,8 @@ class TimetableGraph internal constructor(
     )
 
     fun hasTripActiveOn(tripId: String, serviceDate: LocalDate): Boolean {
-        for (t in 0 until tripCount) {
-            if (tripIds[t] == tripId) {
-                return isServiceActive(tripServiceIdx[t], serviceDate)
-            }
-        }
-        return false
+        val t = tripIdToIdx[tripId] ?: return false
+        return isServiceActive(tripServiceIdx[t], serviceDate)
     }
 
     /**
@@ -143,32 +140,29 @@ class TimetableGraph internal constructor(
         serviceDate: LocalDate,
         stopId: String = "",
     ): Instant? {
-        for (t in 0 until tripCount) {
-            if (tripIds[t] != tripId) continue
-            if (!isServiceActive(tripServiceIdx[t], serviceDate)) return null
-            val patIdx = tripPatternIdx[t]
-            val patStart = patternStopOffsets[patIdx]
-            val patEnd = patternStopOffsets[patIdx + 1]
-            val patStopCount = patEnd - patStart
-            if (patStopCount < 2) return null
+        val t = tripIdToIdx[tripId] ?: return null
+        if (!isServiceActive(tripServiceIdx[t], serviceDate)) return null
+        val patIdx = tripPatternIdx[t]
+        val patStart = patternStopOffsets[patIdx]
+        val patEnd = patternStopOffsets[patIdx + 1]
+        val patStopCount = patEnd - patStart
+        if (patStopCount < 2) return null
 
-            val seq = if (stopId.isBlank()) {
-                0
-            } else {
-                var found = -1
-                for (i in 0 until (patStopCount - 1)) {
-                    if (stopIds[patternStops[patStart + i]] == stopId) {
-                        found = i
-                        break
-                    }
+        val seq = if (stopId.isBlank()) {
+            0
+        } else {
+            var found = -1
+            for (i in 0 until (patStopCount - 1)) {
+                if (stopIds[patternStops[patStart + i]] == stopId) {
+                    found = i
+                    break
                 }
-                if (found < 0) return null
-                found
             }
-            val depRaw = depSeconds[tripTimeOffsets[t] + seq]
-            return LjubljanaTime.serviceDayStart(serviceDate).plusSeconds(depRaw.toLong())
+            if (found < 0) return null
+            found
         }
-        return null
+        val depRaw = depSeconds[tripTimeOffsets[t] + seq]
+        return LjubljanaTime.serviceDayStart(serviceDate).plusSeconds(depRaw.toLong())
     }
 
     /**
@@ -575,12 +569,22 @@ class TimetableGraph internal constructor(
                 patternTripOffsets[p + 1] = patternTripOffsets[p] + patternTripCounts[p]
             }
 
-            // 7. Flat stop_times arrays (zero objects!)
-            val arrSeconds = IntArray(totalStopTimes) { -1 }
-            val depSeconds = IntArray(totalStopTimes) { -1 }
+            // 7. Flat stop_times arrays (zero per-row objects, cached trip_id lookup for sorted WITHOUT ROWID cursor)
+            val arrSeconds = IntArray(totalStopTimes)
+            val depSeconds = IntArray(totalStopTimes)
+            var lastTripId: String? = null
+            var lastTripTimeBase = 0
             source.forEachStopTime { tripId, seq, arrS, depS ->
-                val tIdx = tripIdToIdx.getValue(tripId)
-                val pos = tripTimeOffsets[tIdx] + seq
+                val base = if (tripId === lastTripId || tripId == lastTripId) {
+                    lastTripTimeBase
+                } else {
+                    val tIdx = tripIdToIdx.getValue(tripId)
+                    val b = tripTimeOffsets[tIdx]
+                    lastTripId = tripId
+                    lastTripTimeBase = b
+                    b
+                }
+                val pos = base + seq
                 arrSeconds[pos] = arrS
                 depSeconds[pos] = depS
             }
@@ -667,6 +671,7 @@ class TimetableGraph internal constructor(
                 stopPatternSeqs = stopPatternSeqs,
                 tripCount = tripCount,
                 tripIds = tripIds,
+                tripIdToIdx = tripIdToIdx,
                 tripPatternIdx = tripPatternIdx,
                 tripServiceIdx = tripServiceIdx,
                 tripTimeOffsets = tripTimeOffsets,

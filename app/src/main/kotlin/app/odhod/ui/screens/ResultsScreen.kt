@@ -76,13 +76,6 @@ fun ResultsScreen(
     val dateLabel = OdhodDateTimeFormatter.formatShortDate(windowDate, locale)
     val startTimeLabel = OdhodDateTimeFormatter.formatTime24h(state.windowStart)
     val listState = rememberLazyListState()
-    // Ticks every 20 s so the "in N min" countdowns stay current while the list is open.
-    val now by produceState(initialValue = Instant.now()) {
-        while (true) {
-            delay(20_000)
-            value = Instant.now()
-        }
-    }
     LaunchedEffect(state.windowStart, state.fromLabel, state.toLabel, state.isLoading) {
         if (!state.isLoading) {
             listState.scrollToItem(0)
@@ -184,10 +177,15 @@ fun ResultsScreen(
                         }
                     }
                 } else {
-                    items(state.journeys) { journey ->
+                    items(
+                        items = state.journeys,
+                        key = { j ->
+                            val firstTrip = j.legs.filterIsInstance<JourneyLeg.Ride>().firstOrNull()?.tripId.orEmpty()
+                            "${j.departure.epochSecond}_${j.arrival.epochSecond}_${j.transfers}_${j.totalWalkMeters}_$firstTrip"
+                        },
+                    ) { journey ->
                         JourneyResultCard(
                             journey = journey,
-                            now = now,
                             onClick = { onJourneyClick(journey) },
                         )
                     }
@@ -212,10 +210,8 @@ fun ResultsScreen(
 @Composable
 private fun JourneyResultCard(
     journey: Journey,
-    now: Instant,
     onClick: () -> Unit,
 ) {
-    val countdownMinutes = minutesUntil(now, journey.departure)
     val depStr = OdhodDateTimeFormatter.formatTime24h(journey.departure)
     val arrStr = OdhodDateTimeFormatter.formatTime24h(journey.arrival)
     val depDate = LjubljanaTime.localDateOf(journey.departure)
@@ -277,19 +273,7 @@ private fun JourneyResultCard(
                         }
                     }
                 }
-                if (countdownMinutes != null) {
-                    Text(
-                        text = if (countdownMinutes == 0) {
-                            stringResource(R.string.departs_now)
-                        } else {
-                            pluralStringResource(R.plurals.departs_in_minutes, countdownMinutes, countdownMinutes)
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.testTag("countdown"),
-                    )
-                }
+                DepartureCountdownText(departure = journey.departure)
                 Text(
                     text = durationText,
                     style = MaterialTheme.typography.titleMedium,
@@ -341,4 +325,37 @@ private fun JourneyResultCard(
             }
         }
     }
+}
+
+/**
+ * Isolated leaf composable for the live "in N min" countdown: recomposes only this label every
+ * 20 seconds (and only while the departure is within 65 minutes), keeping the surrounding list idle.
+ */
+@Composable
+private fun DepartureCountdownText(departure: Instant) {
+    val countdownMinutes by produceState(
+        initialValue = minutesUntil(Instant.now(), departure),
+        key1 = departure,
+    ) {
+        while (true) {
+            val now = Instant.now()
+            val mins = minutesUntil(now, departure)
+            value = mins
+            val secsUntil = Duration.between(now, departure).seconds
+            if (secsUntil < -60L || secsUntil > 3_900L) break
+            delay(20_000L)
+        }
+    }
+    val mins = countdownMinutes ?: return
+    Text(
+        text = if (mins == 0) {
+            stringResource(R.string.departs_now)
+        } else {
+            pluralStringResource(R.plurals.departs_in_minutes, mins, mins)
+        },
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.secondary,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.testTag("countdown"),
+    )
 }
