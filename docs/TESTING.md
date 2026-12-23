@@ -137,3 +137,28 @@ Command: `.\gradlew.bat :app:connectedDebugAndroidTest`
   - `phase6-release-airplane-1transfer.png` — Real 1-transfer offline `Kranj AP → Maribor AP` (`Thu, 17 Dec · From 05:00`: `07:10 → 09:50`, `A6345` + `A2527`, `1 transfer`).
   - `phase6-release-s1-no-overnight.png` — S1 on-device check `Kranj Globus → Ljubljana AP` (`Thu, 17 Dec · From 22:55`: only `23:01 → 23:43` and `23:41 → 00:17 +1 d`; dominated `00:07 → 05:04` absent).
   - Also verified N2 `"My location"` privacy rationale dialog appears in `StationPickerScreen` before the system location prompt.
+
+## v1.3.0 Verification (Themes, Frosted/Material You, Widgets, OEM Compatibility & Performance)
+
+### Automated Test Counts, Benchmark & Lint
+- **JVM unit & benchmark tests (`:core:model:test`, `:pipeline:test`, `:core:routing:test`, `:core:routing:benchmarkTest`, `:app:testDebugUnitTest`): 92/92 PASSED** (0 failures, 0 errors, 0 skipped):
+  - `:core:model`: 6 | `:pipeline`: 6 | `:core:routing`: 20 | `:app`: 60 (including expanded `WidgetStyleTest` (14), `GlassColorsTest` (6), `UserDbMigrationTest` `2 → 3 → 4`, and `OemCompatibilityTest` (3)).
+- **Routing JVM Benchmark (`:core:routing:benchmarkTest`):**
+  - Graph load: `514.0–777.4 ms` (budget `< 1,500 ms`)
+  - Direct `Kranj AP → Ljubljana AP` median: **`28.22 ms`** (budget `< 300 ms`)
+  - 3-transfer `Kranj AP → Maribor AP` median: **`74.95 ms`** (budget `< 800 ms`)
+  - Autocomplete `'sentvid'`: **`17.19 ms`** (budget `< 50 ms`)
+- **Compose UI Instrumented Tests (`:app:connectedDebugAndroidTest` on `hermes` API 33):** **4/4 PASSED** (0 failures, 0 errors).
+- **Android Lint (`:app:lintDebug --rerun-tasks --max-workers=1` & `:app:lintVitalRelease`):** **0 errors**, **0 `UnusedResources`**, **0 `RestrictedApi`**, **0 `HardcodedText`**, **0 `MissingPermission`**.
+
+### Signed Release APK (`Odhod-v1.3.0.apk`) & Offline Airplane-Mode Verification (`hermes` API 33)
+- **Artifact:** `app/build/outputs/apk/release/Odhod-v1.3.0.apk` (`16,388,363` B / **`15.63 MB`** < 30 MB budget; `versionCode = 4`, `versionName = "1.3.0"`; 3 ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64`; `allowBackup=false`; 0 forbidden SDKs; verified `Verifies` via `apksigner verify --verbose --print-certs`, V2 scheme, `CN=Odhod, O=Odhod, C=SI`, RSA 4096).
+- **Bundled Seed:** Published `data-latest` (`feed 261223.3626560`, `2026-12-23T08:58:14Z`, `1,678,880` B, SHA-256 `507ecba55af90756660a9f5cf258c8de1d02517d3cabbbc2cf4cf5bf306edd92`).
+- **Offline Cold-Start Timings (airplane mode, `0` `OdhodPerf` logs, `0` crashes):**
+  - Fresh install (seed extraction + SQLite load): `Displayed +2s749ms`, `Fully drawn +2s963ms`
+  - Cold starts #1–#3: `Fully drawn` **`1,556 ms`**, **`1,536 ms`**, **`1,445 ms`** (`Displayed` `1,417 ms` / `1,438 ms` / `1,316 ms`)
+- **Offline Routing & Persistence:** Verified `Kranj AP → Ljubljana AP` search in airplane mode (`v130-release-offline-results.png`) and verified `AppStyle` persistence across R8 release cold restart.
+- **Visual & Accessibility Audit (`docs/screenshots/v130/`):**
+  - Caught and fixed unlabeled `Switch` rows in `SettingsScreen`, `WidgetChrome`, and `MultiRouteWidgetConfigActivity` (plus unselected accent swatch `contentDescription`), weak Frosted Light preview contrast over dark wallpapers, and Station Board favourite-route ranking + bottom edge-to-edge clearance.
+  - Re-audited after fixes: **0 accessibility issues** across `Settings-Glass-Light` (14 clickable), `Settings-MaterialYou` (13), `Widget-Route-Frosted` (14), `Widget-Station-MaterialYou` (6), and `Widget-Multi-Frosted` (15).
+
