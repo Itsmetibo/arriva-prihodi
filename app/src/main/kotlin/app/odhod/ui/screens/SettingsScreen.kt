@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -48,10 +50,13 @@ import app.odhod.R
 import app.odhod.config.ExternalLinks
 import app.odhod.core.model.LjubljanaTime
 import app.odhod.data.settings.AppSettings
+import app.odhod.data.settings.AppStyle
 import app.odhod.data.settings.ThemeMode
 import app.odhod.data.timetable.TimetableLoadState
 import app.odhod.data.timetable.TimetableUpdateResult
 import app.odhod.data.user.DepartureReminderEntity
+import app.odhod.oem.OemCompatibility
+import app.odhod.oem.OemFamily
 import app.odhod.ui.ManualUpdateUiState
 import app.odhod.util.OdhodDateTimeFormatter
 import java.time.Instant
@@ -65,7 +70,9 @@ fun SettingsScreen(
     manualUpdateState: ManualUpdateUiState,
     reminders: List<DepartureReminderEntity>,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetAppStyle: (AppStyle) -> Unit,
     onSetUseWallpaperColors: (Boolean) -> Unit,
+    onSetReduceBlur: (Boolean) -> Unit,
     onSetMaxTransfers: (Int) -> Unit,
     onSetMinTransferMinutes: (Int) -> Unit,
     onSetMaxWalkMeters: (Int) -> Unit,
@@ -135,6 +142,26 @@ fun SettingsScreen(
                         HorizontalDivider()
 
                         Text(
+                            text = stringResource(R.string.settings_style),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                AppStyle.GLASS to R.string.settings_style_glass,
+                                AppStyle.FROSTED to R.string.settings_style_frosted,
+                                AppStyle.MATERIAL_YOU to R.string.settings_style_material_you,
+                            ).forEach { (style, labelRes) ->
+                                FilterChip(
+                                    selected = settings.appStyle == style,
+                                    onClick = { onSetAppStyle(style) },
+                                    label = { Text(text = stringResource(labelRes)) },
+                                )
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Text(
                             text = stringResource(R.string.settings_theme),
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -154,10 +181,21 @@ fun SettingsScreen(
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .toggleable(
+                                        value = settings.useWallpaperColors,
+                                        role = Role.Switch,
+                                        onValueChange = onSetUseWallpaperColors,
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 12.dp),
+                                ) {
                                     Text(
                                         text = stringResource(R.string.settings_wallpaper_colors),
                                         style = MaterialTheme.typography.bodyMedium,
@@ -170,7 +208,40 @@ fun SettingsScreen(
                                 }
                                 Switch(
                                     checked = settings.useWallpaperColors,
-                                    onCheckedChange = onSetUseWallpaperColors,
+                                    onCheckedChange = null,
+                                )
+                            }
+                        }
+                        if (settings.appStyle != AppStyle.MATERIAL_YOU && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .toggleable(
+                                        value = settings.reduceBlur,
+                                        role = Role.Switch,
+                                        onValueChange = onSetReduceBlur,
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 12.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_reduce_blur),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_reduce_blur_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = settings.reduceBlur,
+                                    onCheckedChange = null,
                                 )
                             }
                         }
@@ -389,6 +460,73 @@ fun SettingsScreen(
                                     ) {
                                         Text(text = stringResource(R.string.settings_reminders_cancel))
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Background & Phone Compatibility (Realme / ColorOS, Xiaomi / HyperOS, Vivo, Huawei / Honor, etc.)
+            item {
+                val oemFamily = remember { OemCompatibility.detectOemFamily() }
+                val ignoringBattery = remember(context) { OemCompatibility.isIgnoringBatteryOptimizations(context) }
+                val hasAutoStart = remember(context, oemFamily) {
+                    OemCompatibility.findAutoStartIntent(context, oemFamily) != null
+                }
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_section_background),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (ignoringBattery) {
+                                    R.string.settings_battery_unrestricted
+                                } else {
+                                    R.string.settings_battery_restricted
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (ignoringBattery) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        val oemTipRes = when (oemFamily) {
+                            OemFamily.REALME_OPPO_ONEPLUS -> R.string.settings_oem_tip_realme_oppo
+                            OemFamily.XIAOMI_HYPEROS -> R.string.settings_oem_tip_xiaomi
+                            OemFamily.VIVO_IQOO -> R.string.settings_oem_tip_vivo
+                            OemFamily.HUAWEI_HONOR -> R.string.settings_oem_tip_huawei
+                            OemFamily.SAMSUNG, OemFamily.GENERIC -> R.string.settings_oem_tip_generic
+                        }
+                        Text(
+                            text = stringResource(oemTipRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = { OemCompatibility.openBatterySettings(context) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(text = stringResource(R.string.settings_open_battery_settings))
+                            }
+                            if (hasAutoStart) {
+                                OutlinedButton(
+                                    onClick = { OemCompatibility.openAutoStartOrAppSettings(context, oemFamily) },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) {
+                                    Text(text = stringResource(R.string.settings_open_autostart_settings))
                                 }
                             }
                         }

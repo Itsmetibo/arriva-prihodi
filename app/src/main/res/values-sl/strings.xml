@@ -91,6 +91,10 @@
     <string name="settings_language_system">Sistemski</string>
     <string name="settings_language_sl">Slovenščina</string>
     <string name="settings_language_en">English</string>
+    <string name="settings_style">Slog</string>
+    <string name="settings_style_glass">Steklo</string>
+    <string name="settings_style_frosted">Motno steklo</string>
+    <string name="settings_style_material_you">Pixel / Material You</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistemska</string>
     <string name="settings_theme_light">Svetla</string>
@@ -98,6 +102,8 @@
     <string name="settings_theme_black">Črna</string>
     <string name="settings_wallpaper_colors">Barve ozadja</string>
     <string name="settings_wallpaper_colors_hint">Barve aplikacije prilagodi ozadju telefona</string>
+    <string name="settings_reduce_blur">Zmanjšaj zameglitev</string>
+    <string name="settings_reduce_blur_hint">Tekoče drsenje in manjša poraba baterije na starejših telefonih</string>
     <string name="settings_search_from">Išči od</string>
     <string name="settings_search_from_now">Zdaj</string>
     <string name="departs_now">zdaj</string>
@@ -129,6 +135,17 @@
     <string name="settings_reminders_none">Ni nastavljenih opomnikov.</string>
     <string name="settings_reminders_cancel">Prekliči</string>
     <string name="settings_reminders_inexact_note">Lahko pride do 10 minut prej</string>
+
+    <string name="settings_section_background">Delovanje v ozadju</string>
+    <string name="settings_battery_unrestricted">Poraba baterije je neomejena — opomniki in pripomočki delujejo zanesljivo.</string>
+    <string name="settings_battery_restricted">Optimizacija baterije je vklopljena — opomniki ali osveževanje pripomočkov lahko zamujajo.</string>
+    <string name="settings_oem_tip_realme_oppo">Na telefonih Realme, Oppo in OnePlus (Realme UI / ColorOS / OxygenOS) dovoli delovanje v ozadju in samodejni zagon za zanesljive opomnike in pripomočke.</string>
+    <string name="settings_oem_tip_xiaomi">Na telefonih Xiaomi, Redmi in POCO (HyperOS / MIUI) vklopi samodejni zagon in za baterijo izberi Brez omejitev.</string>
+    <string name="settings_oem_tip_vivo">Na telefonih Vivo in iQOO za Odhod dovoli zagon v ozadju in visoko porabo v ozadju.</string>
+    <string name="settings_oem_tip_huawei">Na telefonih Huawei in Honor preklopi zagon aplikacije na Ročno upravljanje ter dovoli samodejni zagon in delovanje v ozadju.</string>
+    <string name="settings_oem_tip_generic">Če opomniki zamujajo ali se pripomočki ne osvežujejo, nastavi porabo baterije za Odhod na Neomejeno.</string>
+    <string name="settings_open_battery_settings">Nastavitve baterije</string>
+    <string name="settings_open_autostart_settings">Samodejni zagon</string>
 
     <!-- About -->
     <string name="settings_section_about">O aplikaciji</string>
@@ -182,12 +199,24 @@
     <string name="settings_reminder_row_subtitle">Odhod %1$s · Opomnik ob %2$s</string>
 
     <!-- Widget -->
+    <string name="widget_route_label">Odhodi za pot</string>
     <string name="widget_description">Prihodnji odhodi za priljubljeno pot (brez povezave)</string>
+    <string name="widget_station_label">Tabla postaje</string>
+    <string name="widget_station_description">Naslednji odhodi z izbrane postaje Arriva (brez povezave)</string>
+    <string name="widget_station_config_title">Nastavitve table postaje</string>
+    <string name="widget_section_station">Postaja</string>
+    <string name="widget_multi_label">Priljubljene poti</string>
+    <string name="widget_multi_description">Naslednji odhod za do 4 priljubljene poti hkrati</string>
+    <string name="widget_multi_config_title">Pripomoček priljubljenih poti</string>
+    <string name="widget_multi_include_reverse">Prikaži tudi povratno smer</string>
+    <string name="widget_multi_include_reverse_hint">Ob vsaki priljubljeni poti prikaži tudi vožnjo nazaj</string>
     <string name="widget_cd_reverse">Obrni smer</string>
     <string name="widget_cd_refresh">Osveži</string>
     <string name="widget_config_title">Nastavitve pripomočka</string>
     <string name="widget_section_route">Pot</string>
     <string name="widget_section_look">Videz</string>
+    <string name="widget_look_material_you">Material You</string>
+    <string name="widget_look_frosted">Motno steklo</string>
     <string name="widget_look_system">Kot telefon</string>
     <string name="widget_look_light">Svetel</string>
     <string name="widget_look_dark">Temen</string>

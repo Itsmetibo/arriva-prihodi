@@ -91,6 +91,10 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_sl">Slovenščina</string>
     <string name="settings_language_en">English</string>
+    <string name="settings_style">Style</string>
+    <string name="settings_style_glass">Glass</string>
+    <string name="settings_style_frosted">Frosted</string>
+    <string name="settings_style_material_you">Pixel / Material You</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -98,6 +102,8 @@
     <string name="settings_theme_black">Black</string>
     <string name="settings_wallpaper_colors">Wallpaper colours</string>
     <string name="settings_wallpaper_colors_hint">Match the app\'s colours to your wallpaper</string>
+    <string name="settings_reduce_blur">Reduce blur &amp; transparency</string>
+    <string name="settings_reduce_blur_hint">Smoother scrolling and lower battery use on mid-range phones</string>
     <string name="settings_search_from">Search from</string>
     <string name="settings_search_from_now">Now</string>
     <string name="departs_now">now</string>
@@ -127,6 +133,17 @@
     <string name="settings_reminders_none">No scheduled reminders.</string>
     <string name="settings_reminders_cancel">Cancel</string>
     <string name="settings_reminders_inexact_note">May come up to 10 minutes early</string>
+
+    <string name="settings_section_background">Phone background reliability</string>
+    <string name="settings_battery_unrestricted">Battery usage is unrestricted — reminders and widgets can run reliably.</string>
+    <string name="settings_battery_restricted">Battery optimization is active — reminders or widget refreshes may be delayed.</string>
+    <string name="settings_oem_tip_realme_oppo">On Realme, Oppo, and OnePlus phones (Realme UI / ColorOS / OxygenOS), allow Background activity and Auto-launch so reminders and widgets stay on time.</string>
+    <string name="settings_oem_tip_xiaomi">On Xiaomi, Redmi, and POCO phones (HyperOS / MIUI), enable Autostart and set Battery saver to No restrictions for reliable reminders and widgets.</string>
+    <string name="settings_oem_tip_vivo">On Vivo and iQOO phones, enable Background startup and High background power consumption for Odhod.</string>
+    <string name="settings_oem_tip_huawei">On Huawei and Honor phones, switch App launch to Manage manually and enable Auto-launch and Run in background.</string>
+    <string name="settings_oem_tip_generic">Set Odhod\'s battery usage to Unrestricted if reminders arrive late or widgets stop refreshing.</string>
+    <string name="settings_open_battery_settings">Battery settings</string>
+    <string name="settings_open_autostart_settings">Auto-start settings</string>
 
     <!-- About -->
     <string name="settings_section_about">About</string>
@@ -179,13 +196,25 @@
     <string name="settings_reminder_row_title">%1$s · %2$s → %3$s</string>
     <string name="settings_reminder_row_subtitle">Departs %1$s · Alert at %2$s</string>
 
-    <!-- Widget (Phase 5) -->
+    <!-- Widget -->
+    <string name="widget_route_label">Route departures</string>
     <string name="widget_description">Upcoming offline departures for a favourite route</string>
+    <string name="widget_station_label">Station board</string>
+    <string name="widget_station_description">Live offline departures from any Arriva station</string>
+    <string name="widget_station_config_title">Station board settings</string>
+    <string name="widget_section_station">Station</string>
+    <string name="widget_multi_label">Favourite routes</string>
+    <string name="widget_multi_description">Next departure for up to 4 starred routes at once</string>
+    <string name="widget_multi_config_title">Favourite routes widget</string>
+    <string name="widget_multi_include_reverse">Include return direction</string>
+    <string name="widget_multi_include_reverse_hint">Show the reverse trip next to each starred route</string>
     <string name="widget_cd_reverse">Reverse direction</string>
     <string name="widget_cd_refresh">Refresh</string>
     <string name="widget_config_title">Widget settings</string>
     <string name="widget_section_route">Route</string>
     <string name="widget_section_look">Look</string>
+    <string name="widget_look_material_you">Material You</string>
+    <string name="widget_look_frosted">Frosted</string>
     <string name="widget_look_system">Follow phone</string>
     <string name="widget_look_light">Light</string>
     <string name="widget_look_dark">Dark</string>

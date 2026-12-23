@@ -19,9 +19,13 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK, BLACK }
 
+enum class AppStyle { GLASS, FROSTED, MATERIAL_YOU }
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appStyle: AppStyle = AppStyle.GLASS,
     val useWallpaperColors: Boolean = true,
+    val reduceBlur: Boolean = false,
     /** "Search from" offset in minutes (0, 5, 10 or 15). */
     val searchOffsetMinutes: Int = 0,
     val maxTransfers: Int = 3,
@@ -63,7 +67,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val APP_STYLE = stringPreferencesKey("app_style")
         val USE_WALLPAPER_COLORS = booleanPreferencesKey("use_wallpaper_colors")
+        val REDUCE_BLUR = booleanPreferencesKey("reduce_blur")
         val SEARCH_OFFSET_MIN = intPreferencesKey("search_offset_min")
         val MAX_TRANSFERS = intPreferencesKey("max_transfers")
         val MIN_TRANSFER_MIN = intPreferencesKey("min_transfer_min")
@@ -79,9 +85,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
     val settingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
         val themeStr = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
         val theme = runCatching { ThemeMode.valueOf(themeStr) }.getOrDefault(ThemeMode.SYSTEM)
+        val styleStr = prefs[Keys.APP_STYLE] ?: AppStyle.GLASS.name
+        val style = runCatching { AppStyle.valueOf(styleStr) }.getOrDefault(AppStyle.GLASS)
         AppSettings(
             themeMode = theme,
+            appStyle = style,
             useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: true,
+            reduceBlur = prefs[Keys.REDUCE_BLUR] ?: false,
             searchOffsetMinutes = (prefs[Keys.SEARCH_OFFSET_MIN] ?: 0).takeIf { it in SEARCH_OFFSET_CHOICES } ?: 0,
             maxTransfers = (prefs[Keys.MAX_TRANSFERS] ?: 3).coerceIn(0, 4),
             minTransferMinutes = (prefs[Keys.MIN_TRANSFER_MIN] ?: 3).coerceIn(1, 10),
@@ -101,8 +111,16 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) : Update
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
+    suspend fun setAppStyle(style: AppStyle) {
+        dataStore.edit { it[Keys.APP_STYLE] = style.name }
+    }
+
     suspend fun setUseWallpaperColors(value: Boolean) {
         dataStore.edit { it[Keys.USE_WALLPAPER_COLORS] = value }
+    }
+
+    suspend fun setReduceBlur(value: Boolean) {
+        dataStore.edit { it[Keys.REDUCE_BLUR] = value }
     }
 
     suspend fun setSearchOffsetMinutes(value: Int) {

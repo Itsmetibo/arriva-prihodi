@@ -39,4 +39,25 @@ class GlassColorsTest {
         val g = glassColors(dark, dark = true, black = false)
         assertEquals(dark.primary.copy(alpha = 1f), g.glows[0].copy(alpha = 1f))
     }
+
+    @Test
+    fun frosted_hasRicherSheenAndTranslucentFill() {
+        val fDark = frostedColors(dark, dark = true, black = false)
+        val fLight = frostedColors(light, dark = false, black = false)
+        assertTrue(fDark.sheenTop.alpha > 0f)
+        assertTrue(fLight.sheenTop.alpha > 0.25f)
+        assertTrue(fLight.fill.alpha in 0.45f..0.65f)
+        assertTrue(fDark.borderTop.alpha > glassColors(dark, dark = true, black = false).borderTop.alpha)
+        val fBlack = frostedColors(blackify(dark), dark = true, black = true)
+        assertTrue(fBlack.glows.isEmpty())
+    }
+
+    @Test
+    fun materialYou_hasFlatBackdropWithNoGlows() {
+        val mLight = materialYouGlassFallback(light, dark = false, black = false)
+        val mBlack = materialYouGlassFallback(blackify(dark), dark = true, black = true)
+        assertTrue(mLight.glows.isEmpty())
+        assertEquals(light.surface, mLight.backdropTop)
+        assertEquals(Color.Black, mBlack.backdropTop)
+    }
 }

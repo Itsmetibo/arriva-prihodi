@@ -12,6 +12,7 @@ import app.odhod.core.model.StationDeparture
 import app.odhod.core.model.StationInfo
 import app.odhod.core.routing.OriginSpec
 import app.odhod.data.settings.AppSettings
+import app.odhod.data.settings.AppStyle
 import app.odhod.data.settings.SettingsRepository
 import app.odhod.data.settings.ThemeMode
 import app.odhod.data.timetable.TimetableLoadState
@@ -32,6 +33,9 @@ import app.odhod.reminders.ReminderScheduler
 import app.odhod.reminders.ScheduleReminderResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -144,37 +148,44 @@ class OdhodViewModel @Inject constructor(
         initialValue = emptyList(),
     )
 
+    private val favouriteRoutingOptions = settings
+        .map { it.toRoutingOptions(windowMinutes = 240) }
+        .distinctUntilChanged()
+
     val favouriteRoutes: StateFlow<List<FavouriteRouteWithNext>> = combine(
         favouriteRouteDao.observeAll(),
         timetableState,
-        settings,
-    ) { routes, ttState, appSettings ->
+        favouriteRoutingOptions,
+    ) { routes, ttState, opts ->
         val ready = ttState as? TimetableLoadState.Ready
-        if (ready == null) {
+        if (ready == null || routes.isEmpty()) {
             routes.map { FavouriteRouteWithNext(it, null, null) }
         } else {
             withContext(Dispatchers.Default) {
                 val now = Instant.now()
-                val opts = appSettings.toRoutingOptions(windowMinutes = 240)
-                routes.map { fav ->
-                    val from = ready.graph.stationInfoByName(fav.fromStationName)
-                    val to = ready.graph.stationInfoByName(fav.toStationName)
-                    if (from == null || to == null) {
-                        FavouriteRouteWithNext(fav, null, null)
-                    } else {
-                        val next = ready.engine.searchFromInstant(
-                            origin = OriginSpec.Station(from.id),
-                            destinationStationId = to.id,
-                            windowStart = now,
-                            options = opts,
-                        ).firstOrNull()
-                        val firstRide = next?.legs?.filterIsInstance<JourneyLeg.Ride>()?.firstOrNull()
-                        FavouriteRouteWithNext(
-                            entity = fav,
-                            nextDepartureTime = next?.let { LjubljanaTime.formatTime24h(it.departure) },
-                            nextRouteShortName = firstRide?.route?.shortName,
-                        )
-                    }
+                coroutineScope {
+                    routes.map { fav ->
+                        async {
+                            val from = ready.graph.stationInfoByName(fav.fromStationName)
+                            val to = ready.graph.stationInfoByName(fav.toStationName)
+                            if (from == null || to == null) {
+                                FavouriteRouteWithNext(fav, null, null)
+                            } else {
+                                val next = ready.engine.searchFromInstant(
+                                    origin = OriginSpec.Station(from.id),
+                                    destinationStationId = to.id,
+                                    windowStart = now,
+                                    options = opts,
+                                ).firstOrNull()
+                                val firstRide = next?.legs?.filterIsInstance<JourneyLeg.Ride>()?.firstOrNull()
+                                FavouriteRouteWithNext(
+                                    entity = fav,
+                                    nextDepartureTime = next?.let { LjubljanaTime.formatTime24h(it.departure) },
+                                    nextRouteShortName = firstRide?.route?.shortName,
+                                )
+                            }
+                        }
+                    }.awaitAll()
                 }
             }
         }
@@ -658,8 +669,22 @@ class OdhodViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
+    fun setAppStyle(style: AppStyle) {
+        viewModelScope.launch { settingsRepository.setAppStyle(style) }
+    }
+
     fun setUseWallpaperColors(value: Boolean) {
         viewModelScope.launch { settingsRepository.setUseWallpaperColors(value) }
+    }
+
+    fun setReduceBlur(value: Boolean) {
+        viewModelScope.launch { settingsRepository.setReduceBlur(value) }
+    }
+
+    fun prefillOriginStationByName(stationName: String) {
+        val ready = timetableState.value as? TimetableLoadState.Ready ?: return
+        val station = ready.graph.stationInfoByName(stationName) ?: return
+        selectStation(PickerTarget.FROM, station)
     }
 
     fun setMaxTransfers(value: Int) {

@@ -52,8 +52,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -105,10 +108,16 @@ fun NearbyScreen(
     onRefreshNearby: () -> Unit,
     onSelectFromHere: (StationInfo) -> Unit,
     onSelectToHere: (StationInfo) -> Unit,
+    onMapTabVisibleChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = List, 1 = Map
     var permissionDeniedOnce by remember { mutableStateOf(false) }
+
+    DisposableEffect(selectedTab, hasLocationPermission, isOnline) {
+        onMapTabVisibleChange(hasLocationPermission && isOnline && selectedTab == 1)
+        onDispose { onMapTabVisibleChange(false) }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -496,13 +505,22 @@ private fun NearbyMapContent(
     val hitSlopPx = with(LocalDensity.current) { 24.dp.toPx() }
     var selectedStation by remember { mutableStateOf<StationInfo?>(null) }
     var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
+    var mapStyle by remember { mutableStateOf<Style?>(null) }
 
-    val stationsGeoJson = remember(graph) { buildStationsGeoJson(graph) }
+    val stationsGeoJson by produceState<FeatureCollection?>(initialValue = null, key1 = graph) {
+        value = withContext(Dispatchers.Default) { buildStationsGeoJson(graph) }
+    }
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
         MapView(context).apply {
             onCreate(null)
         }
+    }
+
+    LaunchedEffect(mapStyle, stationsGeoJson) {
+        val style = mapStyle ?: return@LaunchedEffect
+        val fc = stationsGeoJson ?: return@LaunchedEffect
+        style.getSourceAs<GeoJsonSource>(SOURCE_STATIONS)?.setGeoJson(fc)
     }
 
     DisposableEffect(lifecycleOwner, mapView) {
@@ -553,7 +571,12 @@ private fun NearbyMapContent(
                         .build()
 
                     map.setStyle(Style.Builder().fromUri(MapConfig.STYLE_URL)) { style ->
-                        addStationLayers(style, stationsGeoJson, userLocation)
+                        addStationLayers(
+                            style,
+                            FeatureCollection.fromFeatures(emptyArray()),
+                            userLocation,
+                        )
+                        mapStyle = style
                     }
 
                     map.addOnMapClickListener { latLng ->
