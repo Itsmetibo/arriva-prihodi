@@ -43,7 +43,7 @@ class UserDbMigrationTest {
         }
 
         val room = Room.databaseBuilder(context, UserDatabase::class.java, name)
-            .addMigrations(UserDatabase.MIGRATION_2_3)
+            .addMigrations(UserDatabase.MIGRATION_2_3, UserDatabase.MIGRATION_3_4)
             .build()
         try {
             assertEquals(1, room.favouriteRouteDao().getAll().size)
@@ -55,6 +55,18 @@ class UserDbMigrationTest {
             assertEquals(0, widget.accentIndex)
             assertFalse(widget.largeText)
             assertFalse(widget.reversed)
+
+            // Verify new v4 widget tables work seamlessly after 2 -> 3 -> 4 migration
+            room.stationWidgetConfigDao().upsert(
+                StationWidgetConfigEntity(appWidgetId = 11, stationName = "Kranj AP", look = "FROSTED"),
+            )
+            assertEquals("Kranj AP", room.stationWidgetConfigDao().getByWidgetId(11)?.stationName)
+            assertEquals("FROSTED", room.stationWidgetConfigDao().getByWidgetId(11)?.look)
+
+            room.multiWidgetConfigDao().upsert(
+                MultiWidgetConfigEntity(appWidgetId = 12, look = "MATERIAL_YOU", includeReverse = true),
+            )
+            assertEquals(true, room.multiWidgetConfigDao().getByWidgetId(12)?.includeReverse)
         } finally {
             room.close()
             context.deleteDatabase(name)

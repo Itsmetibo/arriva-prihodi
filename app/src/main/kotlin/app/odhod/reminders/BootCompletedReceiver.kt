@@ -3,6 +3,7 @@ package app.odhod.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.odhod.widget.WidgetRefreshWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,10 +21,14 @@ class BootCompletedReceiver : BroadcastReceiver() {
             action == ACTION_EXACT_ALARM_PERMISSION_CHANGED
         if (!relevant) return
 
+        val appContext = context.applicationContext
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 reminderScheduler.rescheduleAllFuture()
+                if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                    runCatching { WidgetRefreshWorker.refreshAllIfAny(appContext) }
+                }
             } finally {
                 pendingResult.finish()
             }

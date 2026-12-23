@@ -79,8 +79,32 @@ class WidgetStyleTest {
     }
 
     @Test
-    fun solidLooks_haveNoGlassBackground() {
-        WidgetLook.entries.filter { it != WidgetLook.GLASS }.forEach { look ->
+    fun frostedDarkAndLight_useFrostedPanelsWithHighContrast() {
+        val dark = resolvePalette(WidgetStyle(look = WidgetLook.FROSTED), systemDark = true)
+        assertEquals(GlassBackground.FROSTED_DARK, dark.glass)
+        assertEquals(0xFFFFFFFF, dark.text)
+        assertEquals(0xFFFFFFFF, dark.chipText)
+
+        val light = resolvePalette(WidgetStyle(look = WidgetLook.FROSTED), systemDark = false)
+        assertEquals(GlassBackground.FROSTED_LIGHT, light.glass)
+        assertTrue(((light.text shr 16) and 0xFF) < 0x30)
+    }
+
+    @Test
+    fun materialYou_enablesDynamicMaterialColorsWithoutGlassDrawable() {
+        val dark = resolvePalette(WidgetStyle(look = WidgetLook.MATERIAL_YOU), systemDark = true)
+        assertTrue(dark.useDynamicMaterialColors)
+        assertEquals(null, dark.glass)
+
+        val light = resolvePalette(WidgetStyle(look = WidgetLook.MATERIAL_YOU), systemDark = false)
+        assertTrue(light.useDynamicMaterialColors)
+        assertEquals(null, light.glass)
+        assertNotEquals(dark.bg, light.bg)
+    }
+
+    @Test
+    fun solidAndMaterialLooks_haveNoGlassBackground() {
+        WidgetLook.entries.filter { it != WidgetLook.GLASS && it != WidgetLook.FROSTED }.forEach { look ->
             assertEquals(null, resolvePalette(WidgetStyle(look = look), systemDark = true).glass)
         }
     }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luminous dark frosted widget panel: ~68 % smoky translucent frost + cool frosted sheen and crisp 1.5dp rim.
+     Maintains >= 6:1 contrast for light text even over bright wallpapers while letting wallpaper tones bleed softly through. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <solid android:color="#AD101726" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#3BFFFFFF"
+                android:centerColor="#1AFFFFFF"
+                android:endColor="#14FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <stroke android:width="1.5dp" android:color="#73FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

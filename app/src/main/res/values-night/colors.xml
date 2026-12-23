@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget picker preview colours for Android 8–11 (API 26–30, Dark) -->
+    <color name="widget_m3_bg">#1E2028</color>
+    <color name="widget_m3_muted">#A9ADBA</color>
+    <color name="widget_m3_accent">#B3C5FF</color>
+</resources>

@@ -4,15 +4,15 @@
     android:layout_height="wrap_content"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="@string/app_name"
-        android:textColor="#FF2C3E6B"
+        android:text="@string/widget_route_label"
+        android:textColor="@color/widget_m3_accent"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -21,6 +21,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="@string/widget_description"
-        android:textColor="#FF4A5368"
+        android:textColor="@color/widget_m3_muted"
         android:textSize="12sp" />
 </LinearLayout>

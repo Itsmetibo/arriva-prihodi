@@ -59,7 +59,7 @@ data class WidgetConfigEntity(
     val favouriteRouteId: Long,
     val fromStationName: String,
     val toStationName: String,
-    /** Widget look: SYSTEM, LIGHT, DARK or BLACK. */
+    /** Widget look: MATERIAL_YOU, FROSTED, GLASS, SYSTEM, LIGHT, DARK or BLACK. */
     @ColumnInfo(defaultValue = "SYSTEM") val look: String = "SYSTEM",
     /** Background opacity: 100, 75, 50 or 0 (see-through). */
     @ColumnInfo(defaultValue = "100") val bgAlphaPercent: Int = 100,
@@ -67,4 +67,24 @@ data class WidgetConfigEntity(
     @ColumnInfo(defaultValue = "0") val largeText: Boolean = false,
     /** Show the favourite route in the opposite direction (to → from). */
     @ColumnInfo(defaultValue = "0") val reversed: Boolean = false,
+)
+
+@Entity(tableName = "station_widget_config")
+data class StationWidgetConfigEntity(
+    @PrimaryKey val appWidgetId: Int,
+    val stationName: String,
+    @ColumnInfo(defaultValue = "MATERIAL_YOU") val look: String = "MATERIAL_YOU",
+    @ColumnInfo(defaultValue = "100") val bgAlphaPercent: Int = 100,
+    @ColumnInfo(defaultValue = "0") val accentIndex: Int = 0,
+    @ColumnInfo(defaultValue = "0") val largeText: Boolean = false,
+)
+
+@Entity(tableName = "multi_widget_config")
+data class MultiWidgetConfigEntity(
+    @PrimaryKey val appWidgetId: Int,
+    @ColumnInfo(defaultValue = "MATERIAL_YOU") val look: String = "MATERIAL_YOU",
+    @ColumnInfo(defaultValue = "100") val bgAlphaPercent: Int = 100,
+    @ColumnInfo(defaultValue = "0") val accentIndex: Int = 0,
+    @ColumnInfo(defaultValue = "0") val largeText: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val includeReverse: Boolean = false,
 )

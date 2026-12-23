@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dynamic Material You widget picker preview colours (Android 12+, Dark) -->
+    <color name="widget_m3_bg">@android:color/system_neutral1_900</color>
+    <color name="widget_m3_muted">@android:color/system_neutral2_300</color>
+    <color name="widget_m3_accent">@android:color/system_accent1_200</color>
+</resources>

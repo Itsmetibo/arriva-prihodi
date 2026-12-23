@@ -1,16 +1,24 @@
 package app.odhod.widget
 
+import app.odhod.data.user.MultiWidgetConfigEntity
+import app.odhod.data.user.StationWidgetConfigEntity
 import app.odhod.data.user.WidgetConfigEntity
 import kotlin.math.roundToInt
 
-/** GLASS: a see-through tinted panel that follows the phone's light/dark mode. */
-enum class WidgetLook { GLASS, SYSTEM, LIGHT, DARK, BLACK }
+/**
+ * Visual looks supported by every Odhod widget:
+ * - [MATERIAL_YOU]: dynamic Android 12+ Pixel/wallpaper colour tokens (falls back to Odhod palette on API 26–30).
+ * - [FROSTED]: airy translucent frost panel (~42 % tint) with luminous top sheen and crisp frost edge.
+ * - [GLASS]: classic tinted glass panel (~55–60 % tint) with top sheen and hairline edge.
+ * - [SYSTEM] / [LIGHT] / [DARK] / [BLACK]: solid or custom-opacity flat panels with 6 non-turquoise accents.
+ */
+enum class WidgetLook { MATERIAL_YOU, FROSTED, GLASS, SYSTEM, LIGHT, DARK, BLACK }
 
 /**
- * Which glass panel drawable the widget uses. Android cannot blur the wallpaper behind a widget,
- * so "glass" is a tint with a hairline edge and a soft top sheen, not a real blur.
+ * Which panel drawable the widget uses when translucent. Android cannot blur the live wallpaper behind
+ * an AppWidget, so Frosted and Glass use layered translucent tint + vertical frost sheen + hairline rim.
  */
-enum class GlassBackground { DARK, LIGHT }
+enum class GlassBackground { DARK, LIGHT, FROSTED_DARK, FROSTED_LIGHT }
 
 data class WidgetStyle(
     val look: WidgetLook = WidgetLook.SYSTEM,
@@ -19,7 +27,7 @@ data class WidgetStyle(
     val largeText: Boolean = false,
 )
 
-/** Background opacity choices: filled, 75 %, 50 %, see-through. */
+/** Background opacity choices for solid looks: filled, 75 %, 50 %, see-through. */
 val WIDGET_BG_ALPHAS: List<Int> = listOf(100, 75, 50, 0)
 
 /** Accent swatches (ARGB). Deliberately no turquoise/teal (hue 160°–200°): no Arriva branding. */
@@ -39,8 +47,11 @@ data class WidgetPalette(
     val muted: Long,
     val accent: Long,
     val chipBg: Long,
-    /** Non-null for the Glass look: draw this panel instead of the flat [bg] colour. */
+    val chipText: Long = accent,
+    /** Non-null for Glass and Frosted looks: draw this layered panel instead of flat [bg]. */
     val glass: GlassBackground? = null,
+    /** True for [WidgetLook.MATERIAL_YOU]: Glance resolves dynamic system wallpaper colours at runtime. */
+    val useDynamicMaterialColors: Boolean = false,
 )
 
 fun WidgetConfigEntity.style(): WidgetStyle = WidgetStyle(
@@ -50,8 +61,25 @@ fun WidgetConfigEntity.style(): WidgetStyle = WidgetStyle(
     largeText = largeText,
 )
 
+fun StationWidgetConfigEntity.style(): WidgetStyle = WidgetStyle(
+    look = runCatching { WidgetLook.valueOf(look) }.getOrDefault(WidgetLook.MATERIAL_YOU),
+    bgAlphaPercent = bgAlphaPercent,
+    accentIndex = accentIndex,
+    largeText = largeText,
+)
+
+fun MultiWidgetConfigEntity.style(): WidgetStyle = WidgetStyle(
+    look = runCatching { WidgetLook.valueOf(look) }.getOrDefault(WidgetLook.MATERIAL_YOU),
+    bgAlphaPercent = bgAlphaPercent,
+    accentIndex = accentIndex,
+    largeText = largeText,
+)
+
 fun resolvePalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
+    if (style.look == WidgetLook.MATERIAL_YOU) return materialYouPalette(systemDark)
+    if (style.look == WidgetLook.FROSTED) return frostedPalette(style, systemDark)
     if (style.look == WidgetLook.GLASS) return glassPalette(style, systemDark)
+
     val look = when (style.look) {
         WidgetLook.SYSTEM -> if (systemDark) WidgetLook.DARK else WidgetLook.LIGHT
         else -> style.look
@@ -60,13 +88,17 @@ fun resolvePalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
     val alphaPercent = style.bgAlphaPercent.coerceIn(0, 100)
     val alphaByte = (255 * alphaPercent / 100f).roundToInt().toLong()
     return when (look) {
-        WidgetLook.LIGHT -> WidgetPalette(
-            bg = (alphaByte shl 24) or 0xF7F8FC,
-            text = 0xFF191C22,
-            muted = 0xFF565E71,
-            accent = darkenForLightBg(baseAccent),
-            chipBg = blend(baseAccent, 0xFFFFFFFF, 0.85f),
-        )
+        WidgetLook.LIGHT -> {
+            val accent = darkenForLightBg(baseAccent)
+            WidgetPalette(
+                bg = (alphaByte shl 24) or 0xF7F8FC,
+                text = 0xFF191C22,
+                muted = 0xFF565E71,
+                accent = accent,
+                chipBg = blend(baseAccent, 0xFFFFFFFF, 0.85f),
+                chipText = accent,
+            )
+        }
         else -> {
             val bgRgb = if (look == WidgetLook.BLACK) 0x000000L else 0x1E1F24L
             val accent = blend(baseAccent, 0xFFFFFFFF, 0.40f)
@@ -76,29 +108,85 @@ fun resolvePalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
                 muted = 0xFFA9ADBA,
                 accent = accent,
                 chipBg = blend(baseAccent, 0xFF000000 or bgRgb, 0.70f),
+                chipText = accent,
             )
         }
+    }
+}
+
+private fun materialYouPalette(systemDark: Boolean): WidgetPalette = if (systemDark) {
+    WidgetPalette(
+        bg = 0xFF1E2028,
+        text = 0xFFE3E2E9,
+        muted = 0xFFA9ADBA,
+        accent = 0xFFB3C5FF,
+        chipBg = 0xFF273966,
+        chipText = 0xFFDCE4FF,
+        glass = null,
+        useDynamicMaterialColors = true,
+    )
+} else {
+    WidgetPalette(
+        bg = 0xFFF2F3FA,
+        text = 0xFF191C22,
+        muted = 0xFF565E71,
+        accent = 0xFF2C3E6B,
+        chipBg = 0xFFDCE4FF,
+        chipText = 0xFF0E1D42,
+        glass = null,
+        useDynamicMaterialColors = true,
+    )
+}
+
+private fun frostedPalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
+    val baseAccent = WIDGET_ACCENTS.getOrElse(style.accentIndex) { WIDGET_ACCENTS[0] }
+    return if (systemDark) {
+        val accent = blend(baseAccent, 0xFFFFFFFF, 0.65f)
+        WidgetPalette(
+            bg = 0x00000000,
+            text = 0xFFFFFFFF,
+            muted = 0xD9FFFFFF,
+            accent = accent,
+            chipBg = 0x40FFFFFF,
+            chipText = 0xFFFFFFFF,
+            glass = GlassBackground.FROSTED_DARK,
+        )
+    } else {
+        val accent = darkenForLightBg(baseAccent)
+        WidgetPalette(
+            bg = 0x00000000,
+            text = 0xFF11131A,
+            muted = 0xFF313747,
+            accent = accent,
+            chipBg = (0xBF000000) or (blend(baseAccent, 0xFFFFFFFF, 0.82f) and 0xFFFFFF),
+            chipText = accent,
+            glass = GlassBackground.FROSTED_LIGHT,
+        )
     }
 }
 
 private fun glassPalette(style: WidgetStyle, systemDark: Boolean): WidgetPalette {
     val baseAccent = WIDGET_ACCENTS.getOrElse(style.accentIndex) { WIDGET_ACCENTS[0] }
     return if (systemDark) {
+        val accent = blend(baseAccent, 0xFFFFFFFF, 0.60f)
         WidgetPalette(
             bg = 0x00000000,
             text = 0xFFFFFFFF,
             muted = 0xCCFFFFFF,
-            accent = blend(baseAccent, 0xFFFFFFFF, 0.60f),
+            accent = accent,
             chipBg = 0x33FFFFFF,
+            chipText = accent,
             glass = GlassBackground.DARK,
         )
     } else {
+        val accent = darkenForLightBg(baseAccent)
         WidgetPalette(
             bg = 0x00000000,
             text = 0xFF14161C,
             muted = 0xFF3F4555,
-            accent = darkenForLightBg(baseAccent),
+            accent = accent,
             chipBg = (0xCC000000) or (blend(baseAccent, 0xFFFFFFFF, 0.80f) and 0xFFFFFF),
+            chipText = accent,
             glass = GlassBackground.LIGHT,
         )
     }

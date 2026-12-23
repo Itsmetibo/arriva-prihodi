@@ -1,32 +1,28 @@
 package app.odhod.widget
 
 import android.content.Context
-import androidx.glance.layout.size
-import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.LocalSize
-import androidx.glance.ImageProvider
-import androidx.glance.Image
-import androidx.glance.ColorFilter
-import androidx.compose.ui.unit.DpSize
-import android.content.res.Configuration
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -36,6 +32,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
@@ -51,6 +48,9 @@ import app.odhod.data.settings.SettingsRepository
 import app.odhod.data.timetable.TimetableLoadState
 import app.odhod.data.timetable.TimetableRepository
 import app.odhod.data.timetable.TimetableUpdateManager
+import app.odhod.data.user.FavouriteRouteDao
+import app.odhod.data.user.MultiWidgetConfigDao
+import app.odhod.data.user.StationWidgetConfigDao
 import app.odhod.data.user.WidgetConfigDao
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -94,6 +94,9 @@ data class WidgetSnapshot(
 @InstallIn(SingletonComponent::class)
 interface WidgetEntryPoint {
     fun widgetConfigDao(): WidgetConfigDao
+    fun stationWidgetConfigDao(): StationWidgetConfigDao
+    fun multiWidgetConfigDao(): MultiWidgetConfigDao
+    fun favouriteRouteDao(): FavouriteRouteDao
     fun timetableRepository(): TimetableRepository
     fun timetableUpdateManager(): TimetableUpdateManager
     fun settingsRepository(): SettingsRepository
@@ -111,7 +114,9 @@ class OdhodWidget : GlanceAppWidget() {
         provideContent {
             val prefs = currentState<Preferences>()
             val snapshot = readSnapshotFromPrefs(prefs) ?: initial
-            OdhodWidgetContent(context = context, snapshot = snapshot)
+            OdhodGlanceTheme {
+                OdhodWidgetContent(context = context, snapshot = snapshot)
+            }
         }
     }
 
@@ -123,10 +128,7 @@ class OdhodWidget : GlanceAppWidget() {
             val appWidgetId = manager.getAppWidgetId(glanceId)
             ep.widgetConfigDao().deleteByWidgetId(appWidgetId)
         }
-        val remaining = runCatching { manager.getGlanceIds(OdhodWidget::class.java) }.getOrDefault(emptyList())
-        if (remaining.none { it != glanceId }) {
-            WidgetRefreshWorker.cancelPeriodic(context)
-        }
+        WidgetRefreshWorker.cancelPeriodicIfNoWidgets(context, excludingGlanceId = glanceId)
     }
 
     companion object {
@@ -176,7 +178,6 @@ class OdhodWidget : GlanceAppWidget() {
                     updatedAtTime = updatedTime,
                 )
             val style = config.style()
-            // Reversed widgets show the favourite route the other way round (e.g. home -> work).
             val fromName = if (config.reversed) config.toStationName else config.fromStationName
             val toName = if (config.reversed) config.fromStationName else config.toStationName
             fun snapshotWith(rows: List<WidgetDepartureRow>) = WidgetSnapshot(
@@ -201,7 +202,6 @@ class OdhodWidget : GlanceAppWidget() {
             if (from == null || to == null) return snapshotWith(emptyList())
 
             val appSettings = ep.settingsRepository().settingsFlow.first()
-            // 12-hour lookahead so even late at night the next 3 departures (including early next morning) show
             val options = appSettings.toRoutingOptions(windowMinutes = 720)
             val journeys = ready.engine.searchFromInstant(
                 origin = OriginSpec.Station(from.id),
@@ -230,22 +230,14 @@ private val SMALL_WIDE_SIZE = DpSize(250.dp, 40.dp)
 private val MEDIUM_SIZE = DpSize(180.dp, 110.dp)
 private val TALL_SIZE = DpSize(250.dp, 200.dp)
 
-private fun argb(value: Long): ColorProvider = ColorProvider(Color(value.toInt()))
-
 @Composable
 private fun OdhodWidgetContent(
     context: Context,
     snapshot: WidgetSnapshot,
 ) {
     val size = LocalSize.current
-    val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    val palette = resolvePalette(snapshot.style, systemDark)
+    val colors = resolveGlanceColors(context, snapshot.style)
     val scale = if (snapshot.largeText) 1.2f else 1f
-    val accent = argb(palette.accent)
-    val text = argb(palette.text)
-    val muted = argb(palette.muted)
-    val chipBg = argb(palette.chipBg)
 
     val openIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -265,14 +257,8 @@ private fun OdhodWidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .then(
-                when (palette.glass) {
-                    GlassBackground.DARK -> GlanceModifier.background(ImageProvider(R.drawable.widget_glass_dark))
-                    GlassBackground.LIGHT -> GlanceModifier.background(ImageProvider(R.drawable.widget_glass_light))
-                    null -> GlanceModifier.background(argb(palette.bg))
-                },
-            )
-            .cornerRadius(if (palette.glass != null) 22.dp else 16.dp)
+            .then(colors.bgModifier)
+            .cornerRadius(colors.cornerRadius)
             .clickable(actionStartActivity(openIntent))
             .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp),
         verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
@@ -280,13 +266,13 @@ private fun OdhodWidgetContent(
         if (snapshot.fromName == null || snapshot.toName == null) {
             Text(
                 text = context.getString(R.string.app_name),
-                style = TextStyle(color = accent, fontSize = (15 * scale).sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = colors.accent, fontSize = (15 * scale).sp, fontWeight = FontWeight.Bold),
             )
             if (!compact) {
                 Spacer(modifier = GlanceModifier.height(6.dp))
                 Text(
                     text = context.getString(R.string.widget_no_favourites),
-                    style = TextStyle(color = muted, fontSize = (12 * scale).sp),
+                    style = TextStyle(color = colors.muted, fontSize = (12 * scale).sp),
                 )
             }
             return@Column
@@ -297,11 +283,11 @@ private fun OdhodWidgetContent(
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = routeHeader,
-                    style = TextStyle(color = accent, fontSize = (14 * scale).sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = colors.accent, fontSize = (14 * scale).sp, fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     modifier = GlanceModifier.defaultWeight(),
                 )
-                if (showButtons) WidgetButtons(context, muted)
+                if (showButtons) WidgetButtons(context, colors.muted)
             }
             Spacer(modifier = GlanceModifier.height(6.dp))
         }
@@ -310,36 +296,35 @@ private fun OdhodWidgetContent(
         if (rows.isEmpty()) {
             Text(
                 text = context.getString(R.string.widget_no_departures),
-                style = TextStyle(color = muted, fontSize = (12 * scale).sp),
+                style = TextStyle(color = colors.muted, fontSize = (12 * scale).sp),
                 maxLines = 1,
             )
         } else if (compact) {
-            // Small widget: the next bus in large type, the route name beside it.
             val row = rows.first()
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = row.depTime,
-                    style = TextStyle(color = text, fontSize = (24 * scale).sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = colors.text, fontSize = (24 * scale).sp, fontWeight = FontWeight.Bold),
                 )
                 if (row.isNextDay) {
                     Spacer(modifier = GlanceModifier.width(4.dp))
                     Text(
                         text = context.getString(R.string.results_next_day_badge),
-                        style = TextStyle(color = accent, fontSize = (11 * scale).sp, fontWeight = FontWeight.Medium),
+                        style = TextStyle(color = colors.accent, fontSize = (11 * scale).sp, fontWeight = FontWeight.Medium),
                     )
                 }
                 Spacer(modifier = GlanceModifier.width(8.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     if (row.routeShortName.isNotBlank()) {
-                        RouteChip(row.routeShortName, accent, chipBg, scale)
+                        GlanceRouteChip(row.routeShortName, colors, scale)
                     }
                     Text(
                         text = routeHeader,
-                        style = TextStyle(color = muted, fontSize = (11 * scale).sp),
+                        style = TextStyle(color = colors.muted, fontSize = (11 * scale).sp),
                         maxLines = 1,
                     )
                 }
-                if (showButtons) WidgetButtons(context, muted)
+                if (showButtons) WidgetButtons(context, colors.muted)
             }
         } else {
             for (row in rows) {
@@ -354,23 +339,23 @@ private fun OdhodWidgetContent(
                 ) {
                     Text(
                         text = row.depTime,
-                        style = TextStyle(color = text, fontSize = (15 * scale).sp, fontWeight = FontWeight.Bold),
+                        style = TextStyle(color = colors.text, fontSize = (15 * scale).sp, fontWeight = FontWeight.Bold),
                     )
                     if (row.isNextDay) {
                         Spacer(modifier = GlanceModifier.width(4.dp))
                         Text(
                             text = context.getString(R.string.results_next_day_badge),
-                            style = TextStyle(color = accent, fontSize = (11 * scale).sp, fontWeight = FontWeight.Medium),
+                            style = TextStyle(color = colors.accent, fontSize = (11 * scale).sp, fontWeight = FontWeight.Medium),
                         )
                     }
                     Spacer(modifier = GlanceModifier.width(8.dp))
                     if (row.routeShortName.isNotBlank()) {
-                        RouteChip(row.routeShortName, accent, chipBg, scale)
+                        GlanceRouteChip(row.routeShortName, colors, scale)
                         Spacer(modifier = GlanceModifier.width(8.dp))
                     }
                     Text(
                         text = transferText,
-                        style = TextStyle(color = muted, fontSize = (12 * scale).sp),
+                        style = TextStyle(color = colors.muted, fontSize = (12 * scale).sp),
                         maxLines = 1,
                     )
                 }
@@ -381,22 +366,10 @@ private fun OdhodWidgetContent(
             Spacer(modifier = GlanceModifier.defaultWeight())
             Text(
                 text = context.getString(R.string.widget_updated_at, snapshot.updatedAtTime),
-                style = TextStyle(color = muted, fontSize = (11 * scale).sp),
+                style = TextStyle(color = colors.muted, fontSize = (11 * scale).sp),
             )
         }
     }
-}
-
-@Composable
-private fun RouteChip(name: String, accent: ColorProvider, chipBg: ColorProvider, scale: Float) {
-    Text(
-        text = name,
-        style = TextStyle(color = accent, fontSize = (12 * scale).sp, fontWeight = FontWeight.Medium),
-        modifier = GlanceModifier
-            .background(chipBg)
-            .cornerRadius(4.dp)
-            .padding(horizontal = 6.dp, vertical = 1.dp),
-    )
 }
 
 @Composable

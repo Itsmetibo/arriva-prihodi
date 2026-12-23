@@ -93,3 +93,33 @@ interface WidgetConfigDao {
     @Query("DELETE FROM widget_config WHERE appWidgetId = :appWidgetId")
     suspend fun deleteByWidgetId(appWidgetId: Int)
 }
+
+@Dao
+interface StationWidgetConfigDao {
+    @Query("SELECT * FROM station_widget_config")
+    suspend fun getAll(): List<StationWidgetConfigEntity>
+
+    @Query("SELECT * FROM station_widget_config WHERE appWidgetId = :appWidgetId")
+    suspend fun getByWidgetId(appWidgetId: Int): StationWidgetConfigEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: StationWidgetConfigEntity)
+
+    @Query("DELETE FROM station_widget_config WHERE appWidgetId = :appWidgetId")
+    suspend fun deleteByWidgetId(appWidgetId: Int)
+}
+
+@Dao
+interface MultiWidgetConfigDao {
+    @Query("SELECT * FROM multi_widget_config")
+    suspend fun getAll(): List<MultiWidgetConfigEntity>
+
+    @Query("SELECT * FROM multi_widget_config WHERE appWidgetId = :appWidgetId")
+    suspend fun getByWidgetId(appWidgetId: Int): MultiWidgetConfigEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: MultiWidgetConfigEntity)
+
+    @Query("DELETE FROM multi_widget_config WHERE appWidgetId = :appWidgetId")
+    suspend fun deleteByWidgetId(appWidgetId: Int)
+}

@@ -1,6 +1,7 @@
 package app.odhod.widget
 
 import android.content.Context
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -19,18 +20,26 @@ class WidgetRefreshWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val manager = GlanceAppWidgetManager(applicationContext)
-        val ids = manager.getGlanceIds(OdhodWidget::class.java)
-        if (ids.isEmpty()) {
+        if (!hasAnyWidgets(applicationContext)) {
             cancelPeriodic(applicationContext)
             return Result.success()
         }
-        OdhodWidget.refreshAll(applicationContext)
+        refreshAllNow(applicationContext)
         return Result.success()
     }
 
     companion object {
         const val WORK_NAME: String = "odhod_widget_refresh"
+
+        suspend fun hasAnyWidgets(context: Context, excludingGlanceId: GlanceId? = null): Boolean {
+            val manager = GlanceAppWidgetManager(context)
+            val allIds = buildList {
+                runCatching { addAll(manager.getGlanceIds(OdhodWidget::class.java)) }
+                runCatching { addAll(manager.getGlanceIds(StationBoardWidget::class.java)) }
+                runCatching { addAll(manager.getGlanceIds(MultiRouteWidget::class.java)) }
+            }
+            return allIds.any { it != excludingGlanceId }
+        }
 
         fun schedulePeriodic(context: Context) {
             val req = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(15, TimeUnit.MINUTES)
@@ -46,8 +55,23 @@ class WidgetRefreshWorker @AssistedInject constructor(
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
 
+        suspend fun cancelPeriodicIfNoWidgets(context: Context, excludingGlanceId: GlanceId? = null) {
+            if (!hasAnyWidgets(context, excludingGlanceId)) {
+                cancelPeriodic(context)
+            }
+        }
+
         suspend fun refreshAllNow(context: Context) {
             OdhodWidget.refreshAll(context)
+            StationBoardWidget.refreshAll(context)
+            MultiRouteWidget.refreshAll(context)
+        }
+
+        suspend fun refreshAllIfAny(context: Context) {
+            if (hasAnyWidgets(context)) {
+                schedulePeriodic(context)
+                refreshAllNow(context)
+            }
         }
     }
 }

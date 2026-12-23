@@ -17,7 +17,9 @@ import app.odhod.data.timetable.TimetableUpdateManager
 import app.odhod.data.user.DepartureReminderDao
 import app.odhod.data.user.FavouriteRouteDao
 import app.odhod.data.user.FavouriteStationDao
+import app.odhod.data.user.MultiWidgetConfigDao
 import app.odhod.data.user.RecentSearchDao
+import app.odhod.data.user.StationWidgetConfigDao
 import app.odhod.data.user.UserDatabase
 import app.odhod.data.user.WidgetConfigDao
 import app.odhod.location.OdhodLocationProvider
@@ -52,7 +54,7 @@ object AppModule {
     @Singleton
     fun provideUserDatabase(@ApplicationContext context: Context): UserDatabase =
         Room.databaseBuilder(context, UserDatabase::class.java, UserDatabase.DB_NAME)
-            .addMigrations(UserDatabase.MIGRATION_2_3)
+            .addMigrations(UserDatabase.MIGRATION_2_3, UserDatabase.MIGRATION_3_4)
             // Only a downgrade (installing an older APK over a newer one) may reset user data.
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
@@ -71,6 +73,12 @@ object AppModule {
 
     @Provides
     fun provideWidgetConfigDao(db: UserDatabase): WidgetConfigDao = db.widgetConfigDao()
+
+    @Provides
+    fun provideStationWidgetConfigDao(db: UserDatabase): StationWidgetConfigDao = db.stationWidgetConfigDao()
+
+    @Provides
+    fun provideMultiWidgetConfigDao(db: UserDatabase): MultiWidgetConfigDao = db.multiWidgetConfigDao()
 
     @Provides
     @Singleton
