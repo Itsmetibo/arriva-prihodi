@@ -1,17 +1,17 @@
 {
     "schemaVersion": 1,
-    "feedVersion": "261231.030410873",
-    "builtAtUtc": "2026-12-31T09:41:51Z",
-    "lastCheckedAtUtc": "2026-12-31T09:41:51Z",
-    "feedStart": "2026-11-01",
-    "feedEnd": "2027-02-28",
-    "sourceSha256": "f9db07d11a8fef423926b6b401b1239b05f75a7d5b1e95a15821300bac0aa816",
-    "sha256": "7bc2b7202fdcd8a2e53ee8a1ac2ba3bc681aac541889f96bf0a503dd8c4764ec",
-    "sizeBytes": 1937529,
+    "feedVersion": "270101.030329900",
+    "builtAtUtc": "2027-01-01T09:58:57Z",
+    "lastCheckedAtUtc": "2027-01-01T09:58:57Z",
+    "feedStart": "2026-12-01",
+    "feedEnd": "2027-03-31",
+    "sourceSha256": "1e6f86277b1c18ee117029192f6a26ddc125eae6569468f177f21ba49026a9ef",
+    "sha256": "bbb8b230cd08f2475843a3edde43d7f725fea0e1191d3beed35ad05732c6b69f",
+    "sizeBytes": 1676119,
     "stats": {
-        "routes": 660,
-        "trips": 9933,
-        "stops": 3664,
-        "stations": 1956
+        "routes": 537,
+        "trips": 8381,
+        "stops": 3642,
+        "stations": 1948
     }
 }
